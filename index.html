@@ -95,6 +95,8 @@ details summary{cursor:pointer;color:var(--mut)}details{display:grid;gap:8px}
 @media(max-width:760px){.rgrid{grid-template-columns:1fr}}
 </style>
 <style>
+.bust{background:#14213a;border:4px solid var(--gold);border-radius:18px;padding:clamp(22px,4vw,40px);display:grid;gap:14px;margin-bottom:18px;text-align:center;justify-items:center}
+.bust h1{color:var(--gold);font-size:clamp(40px,6vw,80px)}.bust .big{font-size:22px}.fcard{background:#fff;color:#14213a;border-radius:16px;padding:20px 28px;max-width:720px;transform:rotate(-1.5deg);box-shadow:0 12px 40px #0008}.fcard p:last-child{font:400 clamp(24px,3vw,36px)/1.2 'Abril Fatface',serif}.fcard .kick{color:#9c1426}
 .lbh{background:var(--red);border-radius:18px;padding:clamp(22px,4vw,40px);display:grid;gap:16px;margin-bottom:18px;position:relative;overflow:hidden}
 .stats{display:flex;flex-wrap:wrap;gap:12px}.stat{background:rgba(0,0,0,.22);border-radius:12px;padding:10px 16px}.stat b{display:block;font:700 28px 'Barlow Condensed',sans-serif;color:var(--gold)}
 .lbl{list-style:none;padding:0;margin:0;display:grid;gap:6px}
@@ -213,11 +215,13 @@ const fs=f=>f[0]===f[1]?'Evs':f[0]+'/'+f[1];
 const bib=id=>`<span class="bib" style="--c1:${RD[id].c[0]};--c2:${RD[id].c[1]}">${id+1}</span>`;
 
 let S=null;
+const FORFEITS=['Do your best reindeer impression for 10 seconds','Wear the tinsel or a paper crown for the rest of the night','Commentate the next race in your best horse-racing voice','Tell a cracker joke, and keep going until someone groans','Speak only in rhymes until the next race','Talk in a Santa voice until the next race','Compliment everyone in the room','Act out a Christmas film until someone guesses it','Hum a Christmas song until someone names it','Waddle across the room like Mince Pie Menace','Do 10 star jumps shouting "Ho ho ho"','Impersonate someone in the room until they guess who','Narrate everything you do in the third person until the next race','Give a 30-second speech on why you deserve the money','Be the bookie\'s assistant for the next race','Sing the chorus of a Christmas song the room picks','Let the room choose your profile picture for 24 hours','Wear your Christmas jumper inside out','Wear socks on your hands for the next race','Washing-up duty after dinner','Adults: finish your drink, or pick someone to drink with you'];
+const bustCfg=()=>{S.bust=S.bust||{mode:'forfeit',amt:100,list:FORFEITS.slice()};if(!S.bust.list||!S.bust.list.length)S.bust.list=FORFEITS.slice();return S.bust};
 const ph={step:'name',pid:null,pin:'',err:'',tab:'bet',sel:[],type:'win',stake:10,msg:''};
-const ui={pid:null,sel:[],type:'win',stake:25,pd:0};
+const ui={pid:null,sel:[],type:'win',stake:25,pd:0,fi:Math.floor(Math.random()*1000)};
 const player=id=>S.players.find(p=>p.id===id);
 const cur=()=>S.races.findIndex(r=>!r.settled);
-function save(){if(!S)return;if(ONLINE){if(S.mid&&!PHONE)lset('rrn-host-'+S.mid,{tab:S.tab,sound:S.sound,speech:S.speech,snap:S.snap,prevSnap:S.prevSnap});return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(!S)return;if(ONLINE){if(S.mid&&!PHONE)lset('rrn-host-'+S.mid,{tab:S.tab,sound:S.sound,speech:S.speech,snap:S.snap,prevSnap:S.prevSnap,bust:S.bust,bustQ:S.bustQ});return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const lget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 /* ---------- odds ---------- */
@@ -280,7 +284,7 @@ function settle(r){if(r.settled)return;const o=r.res.order,wins=[],bonus=[];
     if(b.type==='fc'&&o[0]===b.sel[0]&&o[1]===b.sel[1])x=b.stake*(b.fcN+1);
     x=Math.round(x);b.ret=x;const p=player(b.pid);if(p)p.bank+=x;S.bookie+=b.stake-x;if(x>0)wins.push({pid:b.pid,x,d:desc(b)})});
   if(S.ownersOn){const m=r.gn?2:1;[[0,100],[1,40],[2,40]].forEach(([k,a])=>{const id=o[k];if(id===undefined)return;(S.owners[id]||[]).forEach(pid=>{const p=player(pid);if(p){p.bank+=a*m;bonus.push({pid,a:a*m,id,k})}})})}
-  r.wins=wins;r.bonus=bonus;r.settled=true;S.prevSnap=S.snap;S.snap=Object.fromEntries(S.players.map(p=>[p.id,p.bank]));save()}
+  r.wins=wins;r.bonus=bonus;r.settled=true;if(bustCfg().mode!=='off'){S.bustQ=S.bustQ||[];S.players.forEach(p=>{if(p.bank<=0&&!S.bustQ.includes(p.id))S.bustQ.push(p.id)})}S.prevSnap=S.snap;S.snap=Object.fromEntries(S.players.map(p=>[p.id,p.bank]));save()}
 function genResult(r){const p=probs(r);let pool=r.runners.slice();const fallers=[],ev=[],used=new Set();
   const D=r.gn?62:r.f<=6?26:r.f<=10?32:r.f<=12?36:42;
   if(r.gn){for(const id of shuffle(pool))if(Math.random()<.08&&fallers.length<3){fallers.push({id,fence:Math.floor(rnd(1,8))});used.add(id)}pool=pool.filter(id=>!used.has(id))}
@@ -316,6 +320,7 @@ const NT={G4:392,C5:523.25,E5:659.25,G5:783.99,C6:1046.5};
 function callToPost(){let t=0;[['G4',.14],['C5',.14],['E5',.14],['G5',.4],['E5',.14],['G5',.14],['E5',.14],['C5',.4],['E5',.14],['G5',.14],['E5',.14],['C5',.14],['G4',.14],['C5',.14],['E5',.14],['G5',.75]].forEach(([n,d])=>{trumpet(NT[n],t,d*.92,.06);t+=d})}
 const dunDun=()=>{boom(0);brass(98,0,.42,.1);brass(147,0,.42,.07);boom(.45);brass(92.5,.45,.55,.1);brass(139,.45,.55,.07);
   boom(1.1);[['C5',.13],['E5',.13],['G5',.13]].reduce((t,[n,d])=>{trumpet(NT[n],t,d*.9,.07);return t+d},1.1);trumpet(NT.C6,1.49,1.6,.07);trumpet(NT.G5,1.49,1.6,.05);trumpet(NT.E5,1.49,1.6,.04)};
+const wahWah=()=>{[[392,0,.42],[370,.45,.42],[349,.9,.42],[330,1.35,1.3]].forEach(([f,t,d])=>trumpet(f,t,d,.05))};
 const taDa=(at=0)=>{[['C5',.13],['E5',.13],['G5',.13]].reduce((t,[n,d])=>{trumpet(NT[n],t,d*.9,.06);return t+d},at);[NT.C6,NT.G5,NT.E5].forEach((f,i)=>trumpet(f,at+.39,1.4,[.06,.045,.035][i]))};
 let NB=null;const noiseBuf=a=>{if(!NB){NB=a.createBuffer(1,a.sampleRate/2,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB};
 function hoof(t,g){const a=AC;if(!a||g<=.001)return;t=Math.max(a.currentTime,t);const src=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain();src.buffer=noiseBuf(a);f.type='bandpass';f.frequency.value=rnd(260,480);f.Q.value=1.3;
@@ -619,7 +624,12 @@ function boardHTML(){const N=S.races.length,done=S.races.filter(r=>r.settled).le
   const stats=`<div class="stats"><div class="stat">Bookie's book<b>${S.bookie>=0?'+':''}${money(S.bookie)}</b></div>${last?`<div class="stat">Last race<b>${esc(RD[last.res.order[0]].name)} ${fs(last.sp[last.res.order[0]])}</b></div>`:''}${big?`<div class="stat">Biggest collect<b>${esc(big.n)} ${money(big.x)}</b></div>`:''}</div>`;
   const head=all&&ps.length?`<section class="lbh champ"><canvas id="cf"></canvas><p class="kick">Champion of ${esc(S.title)}</p><h1>${esc(ps[0].name)}</h1><p>Finishes the night with ${money(ps[0].bank)}</p>${stats}<div class="btns"><button class="go" data-act="resetRaces">Run the night again</button></div></section>`
     :`<section class="lbh"><p class="kick">${done?`After race ${done} of ${N}`:'Before the first race'}</p><h1>${done?esc(ps[0].name)+' leads the field':'Everyone starts level'}</h1>${stats}<div class="btns">${all?'':'<button class="go" data-act="tab" data-v="race">On to the next race</button>'}<button data-act="resetRaces">Reset the races</button></div></section>`;
-  return `<div class="wrap">${head}<ol class="lbl">${rows}</ol></div>`}
+  return `<div class="wrap">${bustHTML()}${head}<ol class="lbl">${rows}</ol></div>`}
+function bustHTML(){const B=bustCfg();S.bustQ=(S.bustQ||[]).filter(id=>player(id));if(!S.bustQ.length||B.mode==='off')return '';const p=player(S.bustQ[0]),more=S.bustQ.length>1?`<small>${S.bustQ.length-1} more to go after this</small>`:'';
+  if(B.mode==='spirit')return `<section class="bust"><p class="kick">Bust!</p><h1>${esc(p.name)} is skint</h1><p class="big">Christmas spirit: everyone gets ${money(B.amt)} to keep the party going.</p>${more}<div class="btns"><button class="go" data-act="bustPay">Give everyone ${money(B.amt)}</button><button data-act="bustSkip">Not this time</button></div></section>`;
+  const f=B.list[ui.fi%B.list.length];
+  return `<section class="bust"><p class="kick">Bust!</p><h1>${esc(p.name)} has run out of money</h1><div class="fcard"><p class="kick">Your forfeit</p><p>${esc(f)}</p></div><p class="big">Do it and the Bank of Santa pays you ${money(B.amt)}.</p>${more}
+    <div class="btns"><button class="go" data-act="bustPay">Done it: pay ${money(B.amt)}</button><button data-act="bustNext">Different forfeit</button><button data-act="bustSkip">Skip</button></div></section>`}
 function playersHTML(){const rows=S.players.map(p=>`<li><input value="${esc(p.name)}" data-rename="${p.id}" aria-label="Name"><b>${money(p.bank)}</b><button data-act="adj" data-v="${p.id}:-50">−£50</button><button data-act="adj" data-v="${p.id}:50">+£50</button><button data-act="bail" data-v="${p.id}">Bailout £250</button>${p.pin?`<button data-act="rpin" data-v="${p.id}">Reset PIN</button>`:''}<button data-act="rmp" data-v="${p.id}">Remove</button></li>`).join('');
   const own=RD.map(d=>`<div>${bib(d.id)}<span>${esc((S.owners[d.id]||[]).map(pid=>player(pid)?.name).filter(Boolean).join(', ')||'Unowned')}</span></div>`).join('');
   return `<div class="wrap pgrid"><div class="box"><h2>Punters</h2><ul class="plist">${rows}</ul><form id="addP" class="stakes"><input id="newP" placeholder="Late arrival's name" style="flex:1;width:auto"><button class="go">Add player</button></form></div>
@@ -627,6 +637,10 @@ function playersHTML(){const rows=S.players.map(p=>`<li><input value="${esc(p.na
     <label class="chk"><input type="checkbox" data-set="speech" ${S.speech?'checked':''}><span>Spoken commentary using the browser's voice</span></label>
     <label class="chk"><input type="checkbox" data-set="ownersOn" ${S.ownersOn?'checked':''}><span>Owners' bonuses (£100 for a win, £40 for a place, doubled in the National)</span></label>
     ${ONLINE?'':`<label>Phone betting link (your live site address, once it's hosted)<input data-setv="siteUrl" value="${esc(S.siteUrl||'')}" placeholder="https://…"></label>`}
+    <h3>When someone goes bust (hits £0)</h3>
+    <label>Rule<select data-bust="mode">${[['forfeit','Forfeit, then the Bank of Santa pays them'],['spirit','Christmas spirit: everyone gets the money'],['off','Nothing happens']].map(([k,l])=>`<option value="${k}" ${bustCfg().mode===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label>Amount (£)<input type="number" min="10" step="10" data-bust="amt" value="${bustCfg().amt}"></label>
+    <label>Forfeits, one per line<textarea data-bust="list" rows="7">${esc(bustCfg().list.join('\n'))}</textarea></label>
     <h3>Syndicates</h3><div class="own">${own}</div>
     ${ONLINE?`<h3>Meeting</h3><small>Everything is saved in Supabase as you go. Join code: <b>${esc(S.code)}</b></small><div class="btns">`:`<h3>Backup</h3><small>The meeting saves itself in this browser. Copy a backup before the night starts, just in case.</small>
     <div class="btns"><button data-act="copy">Copy backup</button></div><textarea id="restoreT" rows="3" placeholder="Paste a backup here to restore it"></textarea><div class="btns"><button data-act="restore">Restore backup</button>`}<button class="go" data-act="resetRaces">Reset the races</button><button data-act="reset">${ONLINE?'Switch meeting':'Start a new meeting'}</button>${ONLINE?'<button data-act="signOut">Sign out</button>':''}</div><small>Reset the races keeps everyone's names, PINs and syndicates, puts all players back to their starting money and draws a fresh set of races. Start a new meeting wipes everything, players included.</small><div class="btns"></div></div></div>`}
@@ -701,7 +715,14 @@ const ACT={
   phStk:v=>{const p=player(ph.pid);ph.stake=v==='all'?(p?p.bank:0):+v;render()},
   phPlace:()=>{const r=S.races[cur()];if(!r||!r.open||r.res){ph.msg='Betting is closed right now';render();return}const b=makeBet(ph,'phone');ph.msg=typeof b==='string'?b:'Bet placed! '+desc(b);if(typeof b!=='string')ph.sel=[];render()},
   rm:v=>{const r=S.races[cur()],k=r.bets.findIndex(b=>b.id===v);if(k<0||r.res)return;const b=r.bets[k],p=player(b.pid);if(p)p.bank+=b.stake;r.bets.splice(k,1);save();render()},
-  skip:()=>RA&&RA.skip(),closeRace:()=>closeRace(),toBoard:()=>{closeRace();S.tab='board';save();render();scrollTo(0,0)},
+  skip:()=>RA&&RA.skip(),closeRace:()=>closeRace(),toBoard:()=>{closeRace();S.tab='board';save();render();scrollTo(0,0);if((S.bustQ||[]).length&&bustCfg().mode!=='off')wahWah()},
+  bustNext:()=>{ui.fi++;render()},
+  bustSkip:()=>{S.bustQ.shift();ui.fi=Math.floor(Math.random()*1000);save();render()},
+  bustPay:async()=>{if(BUSY)return;const B=bustCfg(),pid=S.bustQ[0],p=player(pid);if(!p)return ACT.bustSkip();BUSY=true;
+    try{if(ONLINE){if(B.mode==='spirit'){for(const x of S.players)await rpc('adjust_bank',{p_player:x.id,p_amount:B.amt,p_reason:x.id===pid?'bailout':'adjust'})}else await rpc('adjust_bank',{p_player:pid,p_amount:B.amt,p_reason:'bailout'});await hostRefresh()}
+      else{if(B.mode==='spirit')S.players.forEach(x=>x.bank+=B.amt);else p.bank+=B.amt;p.bail=(p.bail||0)+1}
+      S.bustQ.shift();ui.fi=Math.floor(Math.random()*1000);save();render();taDa(0);toast(B.mode==='spirit'?`Christmas spirit! Everyone gets ${money(B.amt)}`:`${p.name} is back in the game with ${money(B.amt)}`)}
+    catch(e){fail(e)}finally{BUSY=false}},
   adj:v=>{const[id,a]=v.split(':'),p=player(id);if(p){p.bank=Math.max(0,p.bank+(+a));save();render()}},
   bail:v=>{const p=player(v);if(p){p.bank+=250;p.bail=(p.bail||0)+1;save();render();toast(`${p.name} has been bailed out by the Bank of Santa`)}},
   rmp:v=>{const p=player(v);if(!p)return;ask(`Remove ${p.name} from the meeting? Any open bets are refunded first.`,()=>{const i=cur();if(i>=0&&!S.races[i].res)S.races[i].bets=S.races[i].bets.filter(b=>b.pid!==v);S.players=S.players.filter(x=>x.id!==v);S.owners.forEach(o=>{const k=o.indexOf(v);if(k>=0)o.splice(k,1)});save();render()})},
@@ -741,7 +762,7 @@ async function loadMeeting(mid){
     q(sb.from('bets').select('*').eq('meeting_id',mid).order('created_at')),q(sb.from('ledger').select('*').eq('meeting_id',mid).eq('reason','owner_bonus'))]);
   const prefs=lget('rrn-host-'+mid)||{},owners=Array.from({length:12},()=>[]);sy.forEach(x=>owners[x.reindeer_no].push(x.player_id));
   S={v:1,mid,code:m.join_code,title:m.title,startBank:m.start_bank,ownersOn:m.owners_on,bookie:m.bookie,owners,sound:prefs.sound!==false,speech:!!prefs.speech,tab:prefs.tab||'card',
-    players:pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined})),races:[]};
+    players:pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined})),races:[],bust:prefs.bust,bustQ:prefs.bustQ||[]};
   const sm={};sec.forEach(x=>sm[x.race_id]=x);
   S.races=rs.map(r=>raceFromRow(r,sm[r.id],bt.filter(b=>b.race_id===r.id),lg.filter(l=>l.race_id===r.id)));
   const bank=Object.fromEntries(S.players.map(p=>[p.id,p.bank]));S.snap=prefs.snap||bank;S.prevSnap=prefs.prevSnap||bank;
@@ -824,7 +845,7 @@ document.addEventListener('submit',e=>{e.preventDefault();
     let m=0;S.owners.forEach((o,i)=>{if(o.length<S.owners[m].length)m=i});S.owners[m].push(p.id);save();render();toast(`${n} joins with ${money(p.bank)} and a share in ${RD[m].name}`);
     if(ONLINE)(async()=>{await q(sb.from('players').insert({id:p.id,meeting_id:S.mid,name:p.name,bank:p.bank,sort:S.players.length}));await q(sb.from('syndicates').insert({player_id:p.id,meeting_id:S.mid,reindeer_no:m}));await hostRefresh()})().catch(fail)}});
 document.addEventListener('input',e=>{if(e.target.id==='phStake'){ph.stake=e.target.value;const s=$('#phSum');if(s)s.textContent=summary(ph)}if(e.target.id==='stake'){ui.stake=e.target.value;const s=$('#sum');if(s)s.textContent=summary(ui);document.querySelectorAll('.stk').forEach(x=>x.classList.toggle('on',+x.dataset.v===+ui.stake))}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rename){const p=player(t.dataset.rename);if(p){p.name=t.value.trim()||p.name;save();if(ONLINE)q(sb.from('players').update({name:p.name}).eq('id',p.id)).catch(fail)}}if(t.dataset.set){S[t.dataset.set]=t.checked;save();if(ONLINE&&t.dataset.set==='ownersOn')q(sb.from('meetings').update({owners_on:t.checked}).eq('id',S.mid)).catch(fail)}if(t.dataset.setv){S[t.dataset.setv]=t.value.trim();save();render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rename){const p=player(t.dataset.rename);if(p){p.name=t.value.trim()||p.name;save();if(ONLINE)q(sb.from('players').update({name:p.name}).eq('id',p.id)).catch(fail)}}if(t.dataset.set){S[t.dataset.set]=t.checked;save();if(ONLINE&&t.dataset.set==='ownersOn')q(sb.from('meetings').update({owners_on:t.checked}).eq('id',S.mid)).catch(fail)}if(t.dataset.bust){const B=bustCfg(),k=t.dataset.bust;if(k==='mode')B.mode=t.value;if(k==='amt')B.amt=Math.max(10,Math.round(+t.value||100));if(k==='list'){const l=t.value.split('\n').map(x=>x.trim()).filter(Boolean);B.list=l.length?l:FORFEITS.slice()}save();toast('Bust rule saved')}if(t.dataset.setv){S[t.dataset.setv]=t.value.trim();save();render()}});
 document.addEventListener('keydown',e=>{if(!S||$('#rv').hidden===false)return;if(S.tab==='parade'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){if(e.key==='ArrowRight')ACT.pd(1);if(e.key==='ArrowLeft')ACT.pd(-1)}});
 
 const h=window.claude?.hot;
