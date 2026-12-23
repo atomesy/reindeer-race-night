@@ -60,14 +60,14 @@ details summary{cursor:pointer;color:var(--mut)}details{display:grid;gap:8px}
 @media(max-width:860px){.chero{grid-template-columns:1fr}}
 </style>
 <style>
-.parade{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);min-height:calc(100vh - 64px)}
+.parade{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);height:calc(100vh - 64px);height:calc(100dvh - 64px);min-height:520px}
 .parade canvas.scene{border-radius:0;height:100%;min-height:320px}
-.pd-info{padding:clamp(22px,4vw,48px);background:var(--red);display:flex;flex-direction:column;gap:16px}
+.pd-info{padding:clamp(18px,3vw,40px);background:var(--red);display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);overflow:auto;min-height:0}
 .pd-info h1{display:flex;align-items:center;gap:16px}.pd-info h1 .bib{width:60px;height:60px;font-size:30px;border-width:5px}.pd-info .bio{font-size:20px}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:0;font-size:18px}.facts dt{color:var(--mut)}.facts dd{margin:0;font-weight:600}
 .pd-odds{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.pd-odds b{font:700 60px/1 'Barlow Condensed',sans-serif;color:var(--gold)}
-.pd-nav{display:flex;gap:6px;align-items:center;margin-top:auto;flex-wrap:wrap}.pd-nav .n{min-width:44px;padding:6px}.pd-nav .n.on{background:var(--gold);color:#3a0710}
-@media(max-width:860px){.parade{grid-template-columns:1fr}}
+.pd-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:calc(-1 * clamp(18px,3vw,40px));z-index:2;background:var(--red);padding:6px 0;margin-top:-6px}.pd-hint{font-size:13px;color:var(--mut);margin:-4px 0 0}.pd-nav .n{min-width:44px;padding:6px}.pd-nav .n.on{background:var(--gold);color:#3a0710}
+@media(max-width:860px){.parade{grid-template-columns:1fr;height:auto}}
 </style>
 <style>
 .rh{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;background:var(--red);padding:22px clamp(16px,3vw,36px)}
@@ -593,12 +593,12 @@ function cardHTML(){const gn=S.races[S.races.length-1],go=oddsMap(gn),top=byFav(
     <div class="races">${races}</div></div>`}
 function paradeHTML(){const d=RD[ui.pd],gn=S.races[S.races.length-1],od=oddsMap(gn)[d.id],stars=Math.max(1,Math.min(5,Math.round((d.rating-56)/7)));
   const own=S.ownersOn?(S.owners[d.id]||[]).map(pid=>player(pid)?.name).filter(Boolean):[];
-  return `<section class="parade"><canvas class="scene" data-mode="parade" data-ids="${d.id}"></canvas><div class="pd-info"><p class="kick">The parade · ${ui.pd+1} of 12</p>
+  return `<section class="parade"><canvas class="scene" data-mode="parade" data-ids="${d.id}"></canvas><div class="pd-info"><nav class="pd-nav"><button data-act="pd" data-v="-1">Previous</button>${RD.map((r,i)=>`<button class="n ${i===ui.pd?'on':''}" data-act="pdg" data-v="${i}" aria-label="${esc(r.name)}">${i+1}</button>`).join('')}<button class="go" data-act="pd" data-v="1">Next</button></nav><p class="kick">The parade · ${ui.pd+1} of 12 <span class="pd-hint">· ← → keys work too</span></p>
   <h1>${bib(d.id)} ${esc(d.name)}</h1><p class="bio">${esc(d.bio)}</p>
   <dl class="facts"><dt>Jockey</dt><dd>${esc(d.jockey)}</dd><dt>Trainer</dt><dd>${esc(d.trainer)}</dd><dt>Form</dt><dd>${d.form}</dd><dt>Class</dt><dd>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</dd>
   <dt>Best trip</dt><dd>${TRIP[d.trip]}</dd><dt>Loves</dt><dd>${WX[d.likes].n}</dd><dt>Hates</dt><dd>${WX[d.hates].n}</dd>${S.ownersOn?`<dt>Owners</dt><dd>${own.length?esc(own.join(', ')):'Unowned'}</dd>`:''}</dl>
   <div class="pd-odds"><span>Grand National odds</span><b>${fs(od)}</b></div>
-  <nav class="pd-nav"><button data-act="pd" data-v="-1">Previous</button>${RD.map((r,i)=>`<button class="n ${i===ui.pd?'on':''}" data-act="pdg" data-v="${i}" aria-label="${esc(r.name)}">${i+1}</button>`).join('')}<button class="go" data-act="pd" data-v="1">Next</button></nav></div></section>`}
+</div></section>`}
 function raceHTML(){const i=cur();
   if(i<0)return `<section class="wrap done"><p class="kick">That's racing</p><h1>Every race has been run.</h1><p>Time to crown the champion.</p><button class="go" data-act="tab" data-v="board">Go to the leaderboard</button></section>`;
   const r=S.races[i],od=oddsMap(r),pv=r.prev,pl=places(r),locked=!!r.res,fav=byFav(r);
