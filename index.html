@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reindeer Race Night</title>
+<meta name="claude:search" content="A Christmas race night party game where twelve reindeer race across a snowy track at night while a host acts as bookie. The host enters players, shows a race card and a parade of runners, reveals weather and paddock news that move the odds, takes win, each-way and forecast bets, then plays an animated race with live commentary and a leaderboard. Like a pub race night or a Grand National sweepstake, themed for a family Christmas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--deep:#4a0610;--red:#7d0d1c;--ink:#fff7ec;--mut:#f0d6c8;--gold:#f6c445;--line:rgba(255,247,236,.16);--card:rgba(0,0,0,.2);--up:#8be39a;--dn:#ff9b8f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Abril Fatface',Georgia,serif;font-weight:400;line-height:1.05;margin:0}h1{font-size:clamp(32px,4.4vw,56px)}h2{font-size:clamp(22px,2.4vw,30px)}
+h3{font:600 17px/1.3 'Barlow Condensed',sans-serif;margin:0 0 10px;color:var(--gold)}p{margin:0}
+button{font:600 17px 'Barlow Condensed',sans-serif;cursor:pointer;border:0;border-radius:10px;padding:8px 16px;min-height:44px;background:rgba(255,255,255,.1);color:var(--ink)}
+button:hover{background:rgba(255,255,255,.2)}button:disabled{opacity:.35;cursor:default}button.go{background:var(--gold);color:#3a0710}button.go:hover{background:#ffd76a}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{font:16px Barlow,sans-serif;background:rgba(0,0,0,.28);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+.kick{font:600 17px 'Barlow Condensed',sans-serif;color:var(--gold);margin-bottom:6px}small{color:var(--mut);font-size:14px}
+.bib{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--c1);color:#fff;border:3px solid var(--c2);font:700 17px 'Barlow Condensed',sans-serif;text-shadow:0 1px 2px #000a;flex:none}
+.wrap{max-width:1500px;margin:0 auto;padding:22px clamp(16px,3vw,36px) 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px clamp(16px,3vw,36px);background:var(--red);border-bottom:3px solid var(--gold)}
+.brand{font:400 24px 'Abril Fatface',serif;margin-right:auto}#tabs{display:flex;gap:4px;flex-wrap:wrap}#tabs button{background:transparent}#tabs button.on{background:var(--gold);color:#3a0710}
+#prog{font:600 16px 'Barlow Condensed',sans-serif;color:var(--mut)}
+</style>
+<header class="top">
+  <div class="brand">Reindeer Race Night</div>
+  <nav id="tabs" hidden>
+    <button data-tab="card">Race card</button><button data-tab="parade">Parade</button><button data-tab="race">Next race</button><button data-tab="board">Leaderboard</button><button data-tab="phones">Phones</button><button data-tab="players">Players</button>
+  </nav>
+  <span id="prog"></span>
+  <button id="fs" data-act="fs">Full screen</button>
+</header>
+
+<style>
+.setup{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:calc(100vh - 64px)}
+.hero{background:var(--red);padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:16px}.hero p{font-size:20px;max-width:34em}
+canvas.scene{width:100%;display:block;border-radius:16px;background:#0b1730}.hero canvas.scene{flex:1;min-height:280px}
+.setup form{padding:clamp(24px,4vw,56px);display:grid;gap:16px;align-content:start}
+label{display:grid;gap:6px;font:600 17px 'Barlow Condensed',sans-serif}.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;font:400 16px Barlow,sans-serif}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+details summary{cursor:pointer;color:var(--mut)}details{display:grid;gap:8px}
+@media(max-width:860px){.setup{grid-template-columns:1fr}}
+.chero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);background:var(--red);border-radius:18px;overflow:hidden;margin-bottom:22px}
+.chero .txt{padding:clamp(22px,4vw,44px);display:grid;gap:12px;align-content:start}.chero canvas.scene{border-radius:0;height:100%;min-height:300px}
+.fav{display:flex;align-items:center;gap:12px;font-size:20px;padding:8px 0;border-top:1px solid var(--line)}.fav .od{margin-left:auto;font:700 34px 'Barlow Condensed',sans-serif;color:var(--gold)}
+.fav .rank{font:700 22px 'Barlow Condensed',sans-serif;color:var(--mut);width:34px}
+.races{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:18px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}.rc.gn{grid-column:1/-1;border:2px solid var(--gold)}
+.rc-h{display:grid;gap:4px}.rc table{width:100%;border-collapse:collapse;margin-top:12px}.rc td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
+.rc td.od{text-align:right;font:700 21px 'Barlow Condensed',sans-serif;color:var(--gold);white-space:nowrap}.rc td.fm{font:600 16px 'Barlow Condensed',sans-serif;color:var(--mut);white-space:nowrap}
+.rc.gn tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:24px}.rc.gn tr{display:table;width:100%}
+.tag{display:inline-block;font:600 14px 'Barlow Condensed',sans-serif;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.12);justify-self:start}.tag.next{background:var(--gold);color:#3a0710}
+@media(max-width:860px){.chero{grid-template-columns:1fr}}
+</style>
+<style>
+.parade{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);min-height:calc(100vh - 64px)}
+.parade canvas.scene{border-radius:0;height:100%;min-height:320px}
+.pd-info{padding:clamp(22px,4vw,48px);background:var(--red);display:flex;flex-direction:column;gap:16px}
+.pd-info h1{display:flex;align-items:center;gap:16px}.pd-info h1 .bib{width:60px;height:60px;font-size:30px;border-width:5px}.pd-info .bio{font-size:20px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:0;font-size:18px}.facts dt{color:var(--mut)}.facts dd{margin:0;font-weight:600}
+.pd-odds{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.pd-odds b{font:700 60px/1 'Barlow Condensed',sans-serif;color:var(--gold)}
+.pd-nav{display:flex;gap:6px;align-items:center;margin-top:auto;flex-wrap:wrap}.pd-nav .n{min-width:44px;padding:6px}.pd-nav .n.on{background:var(--gold);color:#3a0710}
+@media(max-width:860px){.parade{grid-template-columns:1fr}}
+</style>
+<style>
+.rh{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;background:var(--red);padding:22px clamp(16px,3vw,36px)}
+.rh p:not(.kick){color:var(--mut);font-size:18px;margin-top:6px}.steps{display:flex;gap:8px;flex-wrap:wrap}.steps .go{font-size:20px;padding:10px 24px}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.9fr);gap:20px;align-items:start}
+.orow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:12px;padding:6px 12px;margin-bottom:6px;font:inherit;line-height:1.2}
+.orow b{font:600 21px 'Barlow Condensed',sans-serif}.orow small{display:block}.orow .od{font:700 30px 'Barlow Condensed',sans-serif;color:var(--gold);min-width:72px;text-align:right}
+.orow.on{border-color:var(--gold);background:rgba(246,196,69,.16)}.orow:disabled{opacity:1}
+.mv{font:600 15px 'Barlow Condensed',sans-serif;text-align:right}.in{color:var(--up)}.out{color:var(--dn)}
+.pk{font:700 13px 'Barlow Condensed',sans-serif;background:var(--gold);color:#3a0710;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.desk{background:var(--red);border-radius:16px;padding:18px;display:grid;gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:flex;flex-direction:column;align-items:flex-start;padding:5px 12px;line-height:1.15;position:relative}
+.chip span{font:500 14px 'Barlow Condensed',sans-serif;color:var(--mut)}.chip.on{background:var(--gold);color:#3a0710}.chip.on span{color:#3a0710}
+.chip .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--up)}
+.seg,.stakes{display:flex;flex-wrap:wrap;gap:6px}.seg button.on,.stk.on{background:var(--gold);color:#3a0710}.stakes input{width:110px}
+#sum{min-height:3.2em;font-size:18px}.desk .go{font-size:22px;width:100%}
+.side{display:grid;gap:16px}.wx{background:var(--card);border-radius:14px;padding:18px;border:1px solid var(--line);display:grid;gap:6px}
+.wx.on{background:#e9eef5;color:#14213a;border-color:#fff}.wx.on .kick{color:#9c1426}.wx.on small{color:#3d4a63}
+.news{list-style:none;padding:0;margin:0;display:grid;gap:8px}.news li{background:var(--card);border-left:4px solid var(--up);border-radius:8px;padding:10px 12px}.news li.dn{border-color:var(--dn)}
+.news li span{display:block;font:600 14px 'Barlow Condensed',sans-serif;margin-top:2px}.news li.up span{color:var(--up)}.news li.dn span{color:var(--dn)}
+.slip ul{list-style:none;padding:0;margin:0;max-height:380px;overflow:auto}.slip li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.slip li b{font-family:'Barlow Condensed',sans-serif;font-size:17px}.slip li button{min-height:36px;padding:4px 10px;grid-row:span 2}
+.done{text-align:center;display:grid;gap:16px;justify-items:center;padding-top:80px}
+@media(max-width:1200px){.rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}}
+@media(max-width:760px){.rgrid{grid-template-columns:1fr}}
+</style>
+<style>
+.lbh{background:var(--red);border-radius:18px;padding:clamp(22px,4vw,40px);display:grid;gap:16px;margin-bottom:18px;position:relative;overflow:hidden}
+.stats{display:flex;flex-wrap:wrap;gap:12px}.stat{background:rgba(0,0,0,.22);border-radius:12px;padding:10px 16px}.stat b{display:block;font:700 28px 'Barlow Condensed',sans-serif;color:var(--gold)}
+.lbl{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.lbl li{display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,2fr) 120px 100px;align-items:center;gap:14px;padding:8px 16px;background:var(--card);border-radius:10px;font-size:21px}
+.rk{font:700 26px 'Barlow Condensed',sans-serif;color:var(--mut)}.bar{height:12px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.bk{font:700 26px 'Barlow Condensed',sans-serif;text-align:right}.ch{font:600 18px 'Barlow Condensed',sans-serif;text-align:right}.ch.up{color:var(--up)}.ch.dn{color:var(--dn)}
+.lbl li.t0{background:rgba(246,196,69,.25);font-size:25px}.lbl li.t1,.lbl li.t2{background:rgba(255,255,255,.1)}.lbl li.t0 .rk{color:var(--gold)}
+.champ{text-align:center;justify-items:center}.champ h1{font-size:clamp(54px,9vw,120px);color:var(--gold)}.champ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:700px){.lbl li{grid-template-columns:34px 1fr auto}.lbl .bar,.lbl .ch{display:none}}
+.plist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.plist li{display:grid;grid-template-columns:minmax(0,1fr) 100px repeat(5,auto);gap:8px;align-items:center;background:var(--card);border-radius:10px;padding:6px 10px}
+.plist li b{text-align:right;font:700 20px 'Barlow Condensed',sans-serif}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.own{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}.own div{display:flex;gap:8px;align-items:center;font-size:15px}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr}.plist li{grid-template-columns:1fr auto;}}
+</style>
+
+<main id="app"><p class="wrap">Saddling up…</p></main>
+
+<style>
+.rv{position:fixed;inset:0;z-index:50;background:#08101f;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.rv-top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 18px;background:var(--red);border-bottom:3px solid var(--gold)}
+.rv-top b{font:400 24px 'Abril Fatface',serif}.rv-top span{color:var(--mut);font:600 17px 'Barlow Condensed',sans-serif;margin-right:auto}
+.rv-main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 240px;min-height:0}#cv{width:100%;height:100%;display:block}
+#rvPos{list-style:none;margin:0;padding:12px;background:var(--deep);overflow:auto;display:grid;align-content:start;gap:4px;counter-reset:p}
+#rvPos li{display:flex;align-items:center;gap:8px;font:600 18px 'Barlow Condensed',sans-serif;counter-increment:p}#rvPos li::before{content:counter(p);width:22px;color:var(--mut)}#rvPos em{color:var(--dn);margin-left:auto}
+.rv-com{padding:12px 22px;background:var(--red);font:600 clamp(20px,2.4vw,32px)/1.2 'Barlow Condensed',sans-serif;height:calc(2.4em + 24px);overflow:hidden}.rv-main{overflow:hidden}
+.rv-msg{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:400 clamp(40px,7vw,96px)/1 'Abril Fatface',serif;color:#fff;text-shadow:0 4px 24px #000c,0 0 2px #000;text-align:center;padding:20px}
+.rv-res{position:absolute;inset:0;background:rgba(20,2,6,.72);display:grid;place-items:center;overflow:auto;padding:20px}
+.res-card{background:var(--red);border:3px solid var(--gold);border-radius:18px;padding:clamp(18px,3vw,34px);max-width:820px;width:100%;display:grid;gap:14px}
+.plc{list-style:none;margin:0;padding:0;display:grid;gap:6px}.plc li{display:flex;align-items:center;gap:12px;font:600 23px 'Barlow Condensed',sans-serif}
+.plc .pos{width:52px;color:var(--gold);font-weight:700}.plc .sp{margin-left:auto}.plc li.p1{font-size:34px}
+.wins{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:6px}.wins li{background:rgba(0,0,0,.22);border-radius:8px;padding:8px 12px}.wins b{color:var(--gold);font:700 22px 'Barlow Condensed',sans-serif;margin-right:8px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:800px){.rv-main{grid-template-columns:1fr}#rvPos{display:none}}
+.md{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.md>div{background:var(--red);border:2px solid var(--gold);border-radius:16px;padding:24px;max-width:460px;display:grid;gap:16px;font-size:19px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--gold);color:#3a0710;font:600 19px 'Barlow Condensed',sans-serif;padding:12px 20px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}#toast.on{opacity:1}
+.phone-full{min-height:100vh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--deep)}.phone-full .ph-nav{margin-top:auto}.phone-full .ph-body{padding-bottom:28px}.phone-full .ph-body .go{width:100%;min-height:52px;font-size:20px}.ph-bets li button{justify-self:start;min-height:36px;padding:4px 12px;margin-top:4px}
+.phw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}.mut{color:var(--mut)}
+.join{background:var(--red);border-radius:18px;padding:clamp(22px,4vw,44px);display:grid;gap:16px;justify-items:start}
+.qr{background:#fff;color:#3a0710;border-radius:16px;padding:20px;width:min(100%,340px);aspect-ratio:1;display:grid;place-items:center;text-align:center;font-size:18px}.qr img,.qr canvas{width:100%;height:auto}
+.url{font:700 28px 'Barlow Condensed',sans-serif;color:var(--gold)}
+.phone{margin-top:14px;width:100%;max-width:390px;height:780px;border:10px solid #111;border-radius:46px;background:var(--deep);overflow:hidden auto;display:flex;flex-direction:column;box-shadow:0 20px 60px #0008}
+.ph-top{position:sticky;top:0;z-index:2;background:var(--red);padding:18px 18px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:2px solid var(--gold)}.ph-top b{font:400 20px 'Abril Fatface',serif}
+.bal{font:700 22px 'Barlow Condensed',sans-serif;color:var(--gold)}.lnk{background:none;padding:4px 0}
+.ph-body{padding:16px;display:grid;gap:12px;flex:1;align-content:start}.ph-body h2{font-size:26px}
+.ph-names{display:grid;gap:6px}.ph-names button{display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:20px}
+.ph-pin{justify-items:center;text-align:center}.dots{display:flex;gap:14px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold)}.dots i.on{background:var(--gold)}.err{color:var(--dn);min-height:1.5em}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:10px}.keypad button{height:64px;font-size:26px;border-radius:50%}.keypad button[data-v=del]{font-size:15px}
+.pill{justify-self:start;font:600 15px 'Barlow Condensed',sans-serif;padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.12)}.pill.open{background:var(--up);color:#0d3315}
+.ph-odds{display:grid;gap:6px}.ph-odds button{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;background:var(--card);border:2px solid transparent;padding:6px 10px}
+.ph-odds button.on{border-color:var(--gold)}.ph-odds b{font:700 22px 'Barlow Condensed',sans-serif;color:var(--gold)}.ph-odds button:disabled{opacity:.85}
+.ph-msg{background:var(--gold);color:#3a0710;border-radius:10px;padding:10px 12px;font-weight:600}
+.ph-bets,.ph-table{list-style:none;margin:0;padding:0;display:grid;gap:6px}.ph-bets li{background:var(--card);border-radius:10px;padding:8px 12px;display:grid}.ph-bets b.up{color:var(--up)}.ph-bets b.dn{color:var(--dn)}
+.ph-table li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:8px 12px;background:var(--card);border-radius:10px}.ph-table li.me{background:rgba(246,196,69,.25)}
+.ph-nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--red);border-top:2px solid var(--gold)}.ph-nav button{border-radius:0;background:none;font-size:15px}.ph-nav button.on{color:var(--gold)}
+@media(max-width:900px){.phw{grid-template-columns:1fr}}
+</style>
+<div class="rv" id="rv" hidden>
+  <div class="rv-top"><b id="rvName"></b><span id="rvInfo"></span><button data-act="skip">Skip to finish</button><button data-act="closeRace">Close</button></div>
+  <div class="rv-main"><canvas id="cv"></canvas><ol id="rvPos"></ol><div class="rv-msg" id="rvMsg"></div><div class="rv-res" id="rvRes" hidden></div></div>
+  <div class="rv-com" id="rvCom"></div>
+</div>
+<div class="md" id="md" hidden><div><p id="mdT"></p><div class="btns"><button class="go" id="mdY">Yes</button><button id="mdN">Cancel</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script>
+{
+const KEY='reindeer-race-night-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const money=n=>(n<0?'-£':'£')+Math.abs(Math.round(n)).toLocaleString('en-GB');
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hash=k=>{const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CFG=window.RRN_CONFIG||{},ONLINE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
+const QS=new URLSearchParams(location.search),JOIN=(QS.get('join')||'').trim().toUpperCase(),PHONE=ONLINE&&!!JOIN;
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+
+const RD=[
+{name:'Blitzen Bolt',jockey:"Jingle O'Brien",trainer:'Mrs Claus',c:['#c8102e','#f6c445'],rating:90,trip:'sprint',likes:'clear',hates:'blizzard',form:'1-1-3-1',bio:'Lightning out of the stalls and the one they all have to beat over a short trip. Goes to pieces when the weather turns.'},
+{name:"Rudolph's Revenge",jockey:'Holly Frostori',trainer:'North Pole Yard',c:['#e11d2e','#ffffff'],rating:88,trip:'middle',likes:'fog',hates:'ice',form:'2-1-1-4',bio:"That nose lights up the fog like a lighthouse. Still has a point to prove after last year's sleigh snub."},
+{name:"Prancer's Pride",jockey:'Ivy Walsh',trainer:'Mrs Claus',c:['#6a2c91','#d9d9e8'],rating:86,trip:'middle',likes:'ice',hates:'snow',form:'1-4-2-1',bio:'Sure-footed as a figure skater on ice. Sulks if the snow gets soft.'},
+{name:'Mince Pie Menace',jockey:'Tinsel McCoy',trainer:'Granny Frost',c:['#7a4a1e','#f6c445'],rating:84,trip:'stay',likes:'blizzard',hates:'clear',form:'3-2-1-2',bio:'Built like a Christmas pudding, runs like a steam train. The worse the weather, the better.'},
+{name:'Comet Tail',jockey:'Noel Moore',trainer:'Starlight Stables',c:['#2a8fd6','#ffffff'],rating:82,trip:'sprint',likes:'clear',hates:'fog',form:'2-3-1-5',bio:'Rapid on a crisp night but easily distracted by fairy lights.'},
+{name:'Tinselworth',jockey:'Belle Fallon',trainer:'Granny Frost',c:['#8d99a6','#0f6b4a'],rating:80,trip:'middle',likes:'snow',hates:'blizzard',form:'4-2-2-3',bio:"Never wins pretty, hardly ever runs a bad race. The each-way punter's best friend."},
+{name:'Sprout Dodger',jockey:'Elfie Spencer',trainer:'The Greenhouse',c:['#3c8d2f','#ffffff'],rating:77,trip:'sprint',likes:'ice',hates:'blizzard',form:'5-1-6-2',bio:'Small, nippy and smells faintly of sprouts. Skates round the bends on ice.'},
+{name:'Lapland Lightning',jockey:'Sven Snowdon',trainer:'Arctic Circle Racing',c:['#1f4fa8','#ffd400'],rating:76,trip:'stay',likes:'snow',hates:'ice',form:'3-5-2-4',bio:'A slow starter who simply never stops. Loves a long trip in deep snow.'},
+{name:'Mulled Mischief',jockey:'Clementine Hughes',trainer:'The Spice Yard',c:['#7b1230','#ff8a1f'],rating:73,trip:'stay',likes:'fog',hates:'clear',form:'6-3-4-1',bio:'Utterly unpredictable. Won the Boxing Day Trial at 25/1 and nobody knows how.'},
+{name:'Cracker Jack',jockey:'Pip Murphy',trainer:'Starlight Stables',c:['#ff7a00','#1a1a1a'],rating:70,trip:'sprint',likes:'snow',hates:'ice',form:'7-4-3-6',bio:'Goes off with a bang. Usually runs out of puff well before the line.'},
+{name:'Boxing Day Blues',jockey:'Bertie Brussels',trainer:'Arctic Circle Racing',c:['#14284b','#9fd3ff'],rating:66,trip:'stay',likes:'blizzard',hates:'fog',form:'8-6-5-7',bio:'Lost his way after a rough Christmas. Surely due a big one?'},
+{name:'Last Minute Shopper',jockey:'Dash Dettlaff',trainer:'The Late Yard',c:['#ff4fa3','#1a1a1a'],rating:62,trip:'middle',likes:'ice',hates:'snow',form:'9-0-8-P',bio:"Always turns up late with a panicked look. The bookies' rank outsider."}
+];
+RD.forEach((r,i)=>{r.id=i});
+const WX={clear:{n:'Crisp and clear',g:'Good'},snow:{n:'Light snow',g:'Soft'},blizzard:{n:'Blizzard',g:'Heavy'},fog:{n:'Freezing fog',g:'Good to soft'},ice:{n:'Black ice',g:'Icy'}};
+const WXLINE={clear:'Not a cloud in the sky, perfect going under the stars.',snow:'Snow kicking up everywhere as they thunder on!',blizzard:'You can barely see them in this blizzard!',fog:'They disappear into the fog… and out they come!',ice:'Slipping and sliding on that black ice!'};
+const pickWx=()=>{let r=Math.random()*100;for(const[k,w]of[['clear',25],['snow',30],['blizzard',13],['fog',17],['ice',15]]){if((r-=w)<0)return k}return 'snow'};
+const TRIP={sprint:'Sprinter',middle:'Middle distance',stay:'Stayer'};
+const RACES=[{n:'The Mulled Wine Sprint',f:5},{n:'The Sprout Stakes',f:8},{n:'The Snowball Derby',f:10},{n:'The Brandy Butter Handicap',f:12},{n:'The Christmas Cracker Cup',f:16},{n:"The Yule Log Stayers' Chase",f:20}];
+const PICK={3:[0,3,5],4:[0,2,3,5],5:[0,1,3,4,5],6:[0,1,2,3,4,5]};
+const GN={n:'The Christmas Grand National',f:34,gn:true};
+const NEWS=[
+['{n} was spotted eating an entire Yule log in the stables.',-6],["{n}'s jockey had one too many snowballs at lunch.",-4],
+['The vet says {n} is "absolutely buzzing" after a carrot smoothie.',5],['{n} has been fitted with brand new ice-grip shoes.',4],
+['Smart money from the North Pole is piling onto {n}.',4],['{n} kicked a garden gnome on the way to the start. Stewards are watching.',-3],
+['{n} has a shiny new red nose and is strutting round the paddock.',4],['{n} keeps gazing at the sleigh. Mind elsewhere?',-4],
+['{n} has had Mariah Carey on repeat all afternoon. Fully defrosted.',3],['Late jockey change for {n}: an apprentice elf takes the ride.',-5],
+['{n} won the stable tinsel-eating contest. Heavy belly.',-5],['The trainer of {n}: "Never seen this one so fresh."',5],
+['{n} is sweating up badly in the paddock. Not a good sign.',-4],['{n} has been working like a dream on the gallops all week.',5],
+['{n} lost a shoe on the way to post. The farrier is on it.',-3],['Whispers that {n} has been privately trained by Santa himself.',6]];
+const dist=f=>{const m=Math.floor(f/8),r=f%8;return[m?m+'m':'',r?r+'f':''].filter(Boolean).join(' ')};
+const LAD=[[1,5],[2,9],[1,4],[2,7],[1,3],[4,11],[2,5],[4,9],[1,2],[8,15],[4,7],[8,13],[4,6],[8,11],[4,5],[5,6],[10,11],[1,1],[11,10],[6,5],[5,4],[11,8],[6,4],[13,8],[7,4],[15,8],[2,1],[9,4],[5,2],[11,4],[3,1],[10,3],[7,2],[4,1],[9,2],[5,1],[11,2],[6,1],[13,2],[7,1],[15,2],[8,1],[9,1],[10,1],[11,1],[12,1],[14,1],[16,1],[18,1],[20,1],[22,1],[25,1],[28,1],[33,1],[40,1],[50,1],[66,1],[80,1],[100,1]];
+const fs=f=>f[0]===f[1]?'Evs':f[0]+'/'+f[1];
+const bib=id=>`<span class="bib" style="--c1:${RD[id].c[0]};--c2:${RD[id].c[1]}">${id+1}</span>`;
+
+let S=null;
+const ph={step:'name',pid:null,pin:'',err:'',tab:'bet',sel:[],type:'win',stake:10,msg:''};
+const ui={pid:null,sel:[],type:'win',stake:25,pd:0};
+const player=id=>S.players.find(p=>p.id===id);
+const cur=()=>S.races.findIndex(r=>!r.settled);
+function save(){if(!S)return;if(ONLINE){if(S.mid&&!PHONE)lset('rrn-host-'+S.mid,{tab:S.tab,sound:S.sound,speech:S.speech,snap:S.snap,prevSnap:S.prevSnap});return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const lget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- odds ---------- */
+function str(r,id,wxOn,newsN){const d=RD[id];let s=d.rating,f=r.f;
+  const t=f<=6?{sprint:5,middle:0,stay:-6}:f<=12?{sprint:-1,middle:4,stay:0}:f<=20?{sprint:-6,middle:0,stay:5}:{sprint:-9,middle:-2,stay:7};s+=t[d.trip];
+  if(wxOn){if(d.likes===r.wx)s+=7;if(d.hates===r.wx)s-=7}
+  r.news.slice(0,newsN).forEach(n=>{if(n.id===id)s+=n.m});return s}
+function probs(r){if(PHONE)return r.probs||{};const e=r.runners.map(id=>Math.exp(str(r,id,r.wxShown,r.newsShown)/10)),t=e.reduce((a,b)=>a+b,0),o={};r.runners.forEach((id,i)=>o[id]=e[i]/t);return o}
+function toFrac(p){const fr=1/Math.min(.95,p*1.18)-1;let best=LAD[0];for(const l of LAD){if(l[0]/l[1]<=fr+1e-9)best=l;else break}return best}
+function oddsMap(r){if(PHONE)return r.odds||{};const p=probs(r),o={};r.runners.forEach(id=>o[id]=toFrac(p[id]));return o}
+const places=r=>r.gn?{k:4,f:1/4}:r.runners.length>=8?{k:3,f:1/5}:r.runners.length>=5?{k:2,f:1/4}:null;
+const fcOdds=(r,a,b)=>{const p=probs(r),q=p[a]*p[b]/(1-p[a]);return Math.max(2,Math.min(500,Math.round(1/(q*1.3)-1)))};
+const byFav=r=>{const p=probs(r);return r.runners.slice().sort((a,b)=>p[b]-p[a])};
+
+/* ---------- meeting ---------- */
+function mkRace(t,runners){const news=shuffle(NEWS).slice(0,t.gn?3:2),who=shuffle(runners);
+  return{id:uuid(),name:t.n,f:t.f,gn:!!t.gn,runners,wx:pickWx(),wxShown:false,news:news.map((n,i)=>({id:who[i],t:n[0],m:n[1]})),newsShown:0,bets:[],res:null,settled:false,prev:null}}
+function buildRaces(n){const count=Array(12).fill(0);
+  const races=(PICK[n]||PICK[5]).map(k=>{const ids=shuffle([...Array(12).keys()]).sort((a,b)=>count[a]-count[b]).slice(0,8).sort((a,b)=>a-b);ids.forEach(x=>count[x]++);return mkRace(RACES[k],ids)});
+  races.push(mkRace(GN,[...Array(12).keys()]));return races}
+function resetRaces(){if(RA)closeRace();S.races=buildRaces(S.races.length-1);
+  S.players.forEach(p=>{p.bank=S.startBank;p.bail=0});S.bookie=0;S.snap=Object.fromEntries(S.players.map(p=>[p.id,p.bank]));S.prevSnap={...S.snap};
+  Object.assign(ui,{pid:null,sel:[],type:'win'});Object.assign(ph,{sel:[],msg:''});S.tab='card';save();render();scrollTo(0,0);toast('Fresh race night! Everyone is back to '+money(S.startBank))}
+function newMeeting(o){
+  const stamp=Date.now().toString(36);
+  const players=o.names.map(n=>({id:uuid(),name:n,bank:o.bank,bail:0}));
+  const races=buildRaces(o.n);
+  const owners=Array.from({length:12},()=>[]);shuffle(players).forEach((p,i)=>owners[i%12].push(p.id));
+  const snap=Object.fromEntries(players.map(p=>[p.id,p.bank]));
+  S={v:1,title:o.title,startBank:o.bank,players,races,owners,ownersOn:o.owners,bookie:0,snap,prevSnap:{...snap},sound:true,speech:false,tab:'card'};
+  save()}
+
+/* ---------- bets ---------- */
+function desc(b){const nm=id=>RD[id].name;
+  if(b.type==='fc')return `${money(b.stake)} forecast: ${nm(b.sel[0])} then ${nm(b.sel[1])} @ ${b.fcN}/1`;
+  return `${money(b.stake)} ${b.type==='ew'?'each-way':'win'}: ${nm(b.sel[0])} @ ${fs(b.fr)}`}
+function summary(c){const r=S.races[cur()],p=player(c.pid),st=Math.round(+c.stake||0);
+  if(!r)return '';if(!p)return 'Tap who is betting.';
+  if(c.type==='fc'&&c.sel.length<2)return `${p.name}: tap the 1st, then the 2nd.`;
+  if(!c.sel.length)return `${p.name}: tap a reindeer.`;
+  const od=oddsMap(r);let ret,txt;
+  if(c.type==='fc'){const n=fcOdds(r,c.sel[0],c.sel[1]);ret=st*(n+1);txt=`${money(st)} forecast, ${RD[c.sel[0]].name} to win and ${RD[c.sel[1]].name} 2nd, at ${n}/1`}
+  else{const f=od[c.sel[0]],x=f[0]/f[1];
+    if(c.type==='ew'){const pl=places(r);if(!pl)return 'No each-way betting in this race.';ret=st/2*(1+x)+st/2*(1+x*pl.f);txt=`${money(st)} each-way (${money(st/2)} win + ${money(st/2)} place) on ${RD[c.sel[0]].name} at ${fs(f)}`}
+    else{ret=st*(1+x);txt=`${money(st)} to win on ${RD[c.sel[0]].name} at ${fs(f)}`}}
+  return `${txt}. Returns up to ${money(ret)}.${st>p.bank?' Not enough in the bank!':''}`}
+function makeBet(c,src){const r=S.races[cur()];if(!r||r.res)return 'Betting is closed for this race';
+  const p=player(c.pid);if(!p)return 'Pick a punter first';
+  const st=Math.round(+c.stake||0);if(st<=0)return 'Enter a stake';if(st>p.bank)return `${p.name} only has ${money(p.bank)}`;
+  const b={id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1e4),pid:p.id,type:c.type,stake:st,src};
+  if(c.type==='fc'){if(c.sel.length<2)return 'Pick 1st and 2nd for a forecast';b.sel=c.sel.slice(0,2);b.fcN=fcOdds(r,b.sel[0],b.sel[1])}
+  else{if(!c.sel.length)return 'Pick a reindeer';b.sel=[c.sel[0]];b.fr=oddsMap(r)[b.sel[0]];
+    if(c.type==='ew'){const pl=places(r);if(!pl)return 'No each-way in this race';b.pl=pl}}
+  p.bank-=st;r.bets.push(b);save();return b}
+function placeBet(){const b=makeBet(ui,'laptop');if(typeof b==='string')return toast(b);toast(`${player(b.pid).name}: ${desc(b)}`);ui.pid=null;ui.sel=[];render()}
+function settle(r){if(r.settled)return;const o=r.res.order,wins=[],bonus=[];
+  r.bets.forEach(b=>{let x=0;const[n,d]=b.fr||[0,1];
+    if(b.type==='win'&&o[0]===b.sel[0])x=b.stake*(1+n/d);
+    if(b.type==='ew'){const h=b.stake/2;if(o[0]===b.sel[0])x+=h*(1+n/d);if(o.slice(0,b.pl.k).includes(b.sel[0]))x+=h*(1+n/d*b.pl.f)}
+    if(b.type==='fc'&&o[0]===b.sel[0]&&o[1]===b.sel[1])x=b.stake*(b.fcN+1);
+    x=Math.round(x);b.ret=x;const p=player(b.pid);if(p)p.bank+=x;S.bookie+=b.stake-x;if(x>0)wins.push({pid:b.pid,x,d:desc(b)})});
+  if(S.ownersOn){const m=r.gn?2:1;[[0,100],[1,40],[2,40]].forEach(([k,a])=>{const id=o[k];if(id===undefined)return;(S.owners[id]||[]).forEach(pid=>{const p=player(pid);if(p){p.bank+=a*m;bonus.push({pid,a:a*m,id,k})}})})}
+  r.wins=wins;r.bonus=bonus;r.settled=true;S.prevSnap=S.snap;S.snap=Object.fromEntries(S.players.map(p=>[p.id,p.bank]));save()}
+function genResult(r){const p=probs(r);let pool=r.runners.slice();const fallers=[],ev=[],used=new Set();
+  const D=r.gn?62:r.f<=6?26:r.f<=10?32:r.f<=12?36:42;
+  if(r.gn){for(const id of shuffle(pool))if(Math.random()<.08&&fallers.length<3){fallers.push({id,fence:Math.floor(rnd(1,8))});used.add(id)}pool=pool.filter(id=>!used.has(id))}
+  const nEv=r.gn?(Math.random()<.7?1:0)+(Math.random()<.25?1:0):(Math.random()<.4?1:0);
+  const types=[];for(let k=0;k<nEv;k++){const q=Math.random()*100;types.push(q<40?'carrot':q<75?'cracker':'santa')}
+  types.filter(t=>t==='santa').forEach(()=>{if(pool.length<=5)return;const id=pool[Math.floor(Math.random()*pool.length)];pool=pool.filter(x=>x!==id);used.add(id);ev.push({type:'santa',id,ta:rnd(.25,.65)*D})});
+  const order=[];while(pool.length){const tot=pool.reduce((a,id)=>a+p[id],0);let x=Math.random()*tot,pick=pool[pool.length-1];for(const id of pool){if((x-=p[id])<=0){pick=id;break}}order.push(pick);pool.splice(pool.indexOf(pick),1)}
+  const tim={};let T=D;
+  order.forEach((id,i)=>{if(i){const q=Math.random();T+=q<.3?rnd(.04,.12):q<.75?rnd(.15,.5):rnd(.5,1.3);if(i>3)T+=rnd(0,.5)}tim[id]=T});
+  fallers.forEach(f=>tim[f.id]=D+rnd(1,3));ev.forEach(e=>tim[e.id]=D+5);
+  const run={};
+  types.forEach(t=>{if(t==='carrot'){const c=order.slice(1).filter(id=>!used.has(id));if(!c.length)return;const id=c[Math.floor(Math.random()*c.length)],dur=rnd(1.6,2.6);used.add(id);run[id]=tim[id]-dur;ev.push({type:'carrot',id,dur,ta:rnd(.3,.7)*run[id]})}
+    if(t==='cracker'){const c=order.slice(0,4).filter(id=>!used.has(id));if(!c.length)return;const id=c[Math.floor(Math.random()*c.length)],dur=rnd(1.5,2.2);used.add(id);run[id]=tim[id]+.8*dur;ev.push({type:'cracker',id,dur,ta:rnd(.35,.6)*tim[id]})}});
+  const shape={};r.runners.forEach(id=>shape[id]={s:rnd(-.5,.5),w:rnd(0,.045),m:rnd(1,2.5),ph:rnd(0,6.28)});
+  shape[order[0]].s=rnd(-.5,.1);const rest=order.slice(3);if(rest.length)shape[rest[Math.floor(Math.random()*rest.length)]].s=rnd(.35,.55);
+  r.sp=oddsMap(r);r.res={order,fallers,tim,shape,ev,run}}
+
+/* ---------- sound ---------- */
+let AC=null,crowdG=null;
+const ac=()=>{if(!S||!S.sound)return null;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}};
+function tone(f,at,d,type,g){const a=ac();if(!a)return;const t=a.currentTime+at,o=a.createOscillator(),v=a.createGain();o.type=type||'sine';o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g||.08,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const fanfare=()=>[[392,0,.2],[523,.22,.2],[659,.44,.2],[784,.66,.45],[659,1.15,.18],[784,1.36,.8]].forEach(([f,t,d])=>tone(f,t,d,'sawtooth',.045));
+function brass(f,at,d,g){const a=ac();if(!a)return;const t=a.currentTime+at,fl=a.createBiquadFilter(),v=a.createGain();fl.type='lowpass';fl.frequency.setValueAtTime(400,t);fl.frequency.linearRampToValueAtTime(2400,t+.06);fl.frequency.exponentialRampToValueAtTime(700,t+d);
+  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.03);v.gain.setValueAtTime(g,t+d*.5);v.gain.exponentialRampToValueAtTime(.0001,t+d);fl.connect(v);v.connect(a.destination);
+  [1,1.006].forEach(m=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=f*m;o.connect(fl);o.start(t);o.stop(t+d+.05)})}
+function boom(at){const a=ac();if(!a)return;const t=a.currentTime+at,o=a.createOscillator(),v=a.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(38,t+.5);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.55,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+.75);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+.8)}
+function trumpet(f,at,d,g){const a=ac();if(!a)return;const t=a.currentTime+at,fl=a.createBiquadFilter(),v=a.createGain(),lfo=a.createOscillator(),lg=a.createGain();
+  fl.type='lowpass';fl.Q.value=2;fl.frequency.setValueAtTime(500,t);fl.frequency.linearRampToValueAtTime(3200,t+.04);fl.frequency.exponentialRampToValueAtTime(1800,t+d);
+  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.025);v.gain.setValueAtTime(g*.85,t+Math.max(.05,d-.06));v.gain.exponentialRampToValueAtTime(.0001,t+d+.04);
+  lfo.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(d>.3?f*.006:0,t+.25);lfo.connect(lg);fl.connect(v);v.connect(a.destination);
+  [['sawtooth',1],['square',.5]].forEach(([ty,m])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f;lg.connect(o.frequency);og.gain.value=m;o.connect(og);og.connect(fl);o.start(t);o.stop(t+d+.1)});lfo.start(t);lfo.stop(t+d+.1)}
+const NT={G4:392,C5:523.25,E5:659.25,G5:783.99,C6:1046.5};
+function callToPost(){let t=0;[['G4',.14],['C5',.14],['E5',.14],['G5',.4],['E5',.14],['G5',.14],['E5',.14],['C5',.4],['E5',.14],['G5',.14],['E5',.14],['C5',.14],['G4',.14],['C5',.14],['E5',.14],['G5',.75]].forEach(([n,d])=>{trumpet(NT[n],t,d*.92,.06);t+=d})}
+const dunDun=()=>{boom(0);brass(98,0,.42,.1);brass(147,0,.42,.07);boom(.45);brass(92.5,.45,.55,.1);brass(139,.45,.55,.07);
+  boom(1.1);[['C5',.13],['E5',.13],['G5',.13]].reduce((t,[n,d])=>{trumpet(NT[n],t,d*.9,.07);return t+d},1.1);trumpet(NT.C6,1.49,1.6,.07);trumpet(NT.G5,1.49,1.6,.05);trumpet(NT.E5,1.49,1.6,.04)};
+const taDa=(at=0)=>{[['C5',.13],['E5',.13],['G5',.13]].reduce((t,[n,d])=>{trumpet(NT[n],t,d*.9,.06);return t+d},at);[NT.C6,NT.G5,NT.E5].forEach((f,i)=>trumpet(f,at+.39,1.4,[.06,.045,.035][i]))};
+let NB=null;const noiseBuf=a=>{if(!NB){NB=a.createBuffer(1,a.sampleRate/2,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB};
+function hoof(t,g){const a=AC;if(!a||g<=.001)return;t=Math.max(a.currentTime,t);const src=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain();src.buffer=noiseBuf(a);f.type='bandpass';f.frequency.value=rnd(260,480);f.Q.value=1.3;
+  v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+.07);src.connect(f);f.connect(v);v.connect(a.destination);src.start(t,Math.random()*.4,.09);
+  const o=a.createOscillator(),v2=a.createGain();o.frequency.setValueAtTime(rnd(70,95),t);o.frequency.exponentialRampToValueAtTime(40,t+.08);v2.gain.setValueAtTime(g,t);v2.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(v2);v2.connect(a.destination);o.start(t);o.stop(t+.11)}
+function thump(t,g){const a=AC;if(!a)return;t=Math.max(a.currentTime,t);const o=a.createOscillator(),v=a.createGain();o.frequency.setValueAtTime(75,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+.3)}
+function droneStart(){const a=ac();if(!a)return null;const g=a.createGain(),f=a.createBiquadFilter();g.gain.value=0;f.type='lowpass';f.frequency.value=260;f.connect(g);g.connect(a.destination);
+  const os=[55,55.35,82.4].map(fr=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.connect(f);o.start();return o});let dead=false;
+  return{set(v,fq,cents){if(dead)return;const n=a.currentTime;g.gain.setTargetAtTime(v,n,.5);f.frequency.setTargetAtTime(fq,n,.5);os.forEach(o=>o.detune.setTargetAtTime(cents,n,.6))},
+    stop(){if(dead)return;dead=true;g.gain.setTargetAtTime(0,a.currentTime,.25);setTimeout(()=>os.forEach(o=>{try{o.stop()}catch(e){}}),1500)}}}
+const bell=()=>{tone(1320,0,1.4,'sine',.12);tone(2640,0,.6,'sine',.04)};
+function crowdStart(){const a=ac();if(!a||crowdG)return;const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=a.createBufferSource();s.buffer=b;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=800;f.Q.value=.6;crowdG=a.createGain();crowdG.gain.value=0;s.connect(f);f.connect(crowdG);crowdG.connect(a.destination);s.start();crowdG._s=s}
+function crowd(v){if(!crowdG||!AC)return;crowdG.gain.setTargetAtTime(v,AC.currentTime,.3);if(v===0){const g=crowdG;crowdG=null;setTimeout(()=>{try{g._s.stop()}catch(e){}},1500)}}
+function speak(t){if(!S.speech||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.12;u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- drawing ---------- */
+function backdrop(c,W,H,cam,gy,wx,t){const dark=wx==='blizzard'||wx==='fog';
+  const g=c.createLinearGradient(0,0,0,gy);g.addColorStop(0,dark?'#2a3344':'#0b1730');g.addColorStop(1,dark?'#6b7688':'#3a4f7a');c.fillStyle=g;c.fillRect(0,0,W,gy);
+  if(!dark){c.fillStyle='#fff';for(let k=0;k<90;k++){const x=((hash(k)*W*1.3-cam*.02)%W+W)%W,y=hash(k+.5)*gy*.6;c.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.3+k));c.fillRect(x,y,1.7,1.7)}c.globalAlpha=1;
+    c.fillStyle='rgba(120,255,190,.08)';c.beginPath();c.moveTo(0,gy*.25);for(let x=0;x<=W;x+=20)c.lineTo(x,gy*.22+Math.sin(x*.006+t*.3)*gy*.08);for(let x=W;x>=0;x-=20)c.lineTo(x,gy*.36+Math.sin(x*.005+t*.25)*gy*.06);c.fill();
+    c.fillStyle='rgba(255,246,216,.15)';c.beginPath();c.arc(W*.84,gy*.2,gy*.12,0,6.29);c.fill();c.fillStyle='#fff6d8';c.beginPath();c.arc(W*.84,gy*.2,gy*.07,0,6.29);c.fill()}
+  c.fillStyle=dark?'#55607a':'#23365e';c.beginPath();c.moveTo(0,gy);for(let x=0;x<=W+16;x+=16){const w=x+cam*.12;c.lineTo(x,gy*.58-(Math.sin(w*.0031)*.5+.5)*gy*.26-Math.sin(w*.0107)*gy*.05)}c.lineTo(W,gy);c.fill();
+  c.fillStyle=dark?'#a3abb8':'#c9d4e4';c.beginPath();c.moveTo(0,gy);for(let x=0;x<=W+16;x+=16){const w=x+cam*.3;c.lineTo(x,gy*.84-(Math.sin(w*.006)*.5+.5)*gy*.14)}c.lineTo(W,gy);c.fill();
+  const sp=64,k0=Math.floor((cam*.55-60)/sp);for(let k=k0;k<k0+W/sp+3;k++){if(hash(k)<.35)continue;const x=k*sp-cam*.55,h=gy*.16*(.7+hash(k+1)*.7);
+    for(let j=0;j<3;j++){const y=gy-2-j*h*.28,w=h*(.42-j*.1);c.fillStyle=dark?'#2f4a44':'#123b2b';c.beginPath();c.moveTo(x-w,y);c.lineTo(x+w,y);c.lineTo(x,y-h*.5);c.fill();c.fillStyle='#f3f7fb';c.beginPath();c.moveTo(x-w*.35,y-h*.33);c.lineTo(x+w*.35,y-h*.33);c.lineTo(x,y-h*.5);c.fill()}}}
+const LOOK=[
+{coat:'#9a6a42',w:.95,h:.88,leg:1.18,sc:1,neck:1.1,head:.95,ant:'swept',hair:'quiff',hc:'#f6c445',gait:'gallop',step:1.15,swing:1,bob:1,ex:''},
+{coat:'#8a5a36',w:1,h:1,leg:1,sc:1,neck:1,head:1,ant:'classic',hair:'fringe',hc:'#5a3218',gait:'gallop',step:1,swing:1,bob:1,ex:''},
+{coat:'#b5875c',w:.9,h:.9,leg:1.1,sc:.97,neck:1.15,head:.95,ant:'tall',hair:'curls',hc:'#6a2c91',gait:'prance',step:.95,swing:1.1,bob:1.3,ex:'bow'},
+{coat:'#5e3a22',w:1.34,h:1.4,leg:.82,sc:1.08,neck:.85,head:1.12,ant:'short',hair:'shaggy',hc:'#3a2414',gait:'waddle',step:1.05,swing:.75,bob:.8,ex:''},
+{coat:'#d9c7ac',w:.88,h:.9,leg:1,sc:.9,neck:1,head:.95,ant:'small',hair:'mohawk',hc:'#2a8fd6',gait:'bound',step:1.1,swing:1.1,bob:1.5,ex:''},
+{coat:'#9c7550',w:1.02,h:1,leg:1,sc:1,neck:1,head:1,ant:'classic',hair:'bowl',hc:'#c9ccd2',gait:'gallop',step:1,swing:.95,bob:.9,ex:'tinsel'},
+{coat:'#a77b4f',w:.85,h:.88,leg:.92,sc:.82,neck:.95,head:1.08,ant:'small',hair:'spike',hc:'#3c8d2f',gait:'gallop',step:1.4,swing:1,bob:1.2,ex:'scarf',exc:'#3c8d2f'},
+{coat:'#7d726a',w:1.1,h:1.05,leg:1.2,sc:1.14,neck:1.15,head:1.05,ant:'huge',hair:'mullet',hc:'#ece6da',gait:'gallop',step:.82,swing:1.2,bob:1,ex:''},
+{coat:'#6e3b2a',w:1,h:1.02,leg:.98,sc:.98,neck:1,head:1,ant:'wonky',hair:'messy',hc:'#ff8a1f',gait:'bound',step:1.05,swing:1.05,bob:1.3,ex:'patch'},
+{coat:'#a96b38',w:.95,h:.95,leg:1,sc:.95,neck:1,head:1,ant:'classic',hair:'flattop',hc:'#1a1a1a',gait:'gallop',step:1.25,swing:1.1,bob:1.4,ex:'bells'},
+{coat:'#6f6a70',w:1.08,h:1.1,leg:.95,sc:1.02,neck:.9,head:1,ant:'droop',hair:'',hc:'#9fd3ff',gait:'waddle',step:.9,swing:.8,bob:.6,ex:'beanie',exc:'#14284b'},
+{coat:'#a88458',w:.8,h:.82,leg:1.25,sc:1,neck:1.2,head:.9,ant:'wonky',hair:'wild',hc:'#ff4fa3',gait:'stumble',step:1.1,swing:1.2,bob:1.1,ex:'glasses'}];
+const ANT={classic:[[0,0,-7,-18],[-3,-9,4,-17],[-5,-15,-12,-22]],swept:[[0,0,-15,-13],[-7,-6,-6,-15],[-12,-11,-21,-13]],tall:[[0,0,-3,-25],[-1,-10,5,-18],[-2,-18,-9,-25],[-3,-23,2,-31]],
+  short:[[0,0,-4,-10],[-2,-6,3,-11]],small:[[0,0,-4,-11],[-2,-6,3,-10]],huge:[[0,0,-11,-25],[-4,-10,5,-20],[-8,-18,-18,-27],[-10,-23,-6,-35],[-6,-14,-19,-14]],
+  wonky:[[0,0,7,-12],[7,-12,13,-14],[3,-6,8,-2]],droop:[[0,0,-8,-12],[-8,-12,-14,-7],[-4,-6,-2,-14]]};
+function shade(h,f){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=v=>Math.round(f>0?v+(255-v)*f:v*(1+f));return `rgb(${m(r)},${m(g)},${m(b)})`}
+function drawDeer(c,x,y,s,ph,d,fell,urge){const k=LOOK[d.id];if(urge===undefined)urge=.45;s*=k.sc;const stand=ph===null,p=(ph||0)*k.step;
+  const bw=26*k.w,bh=12*k.h,lg=22*k.leg,by=-lg-bh*.65,hd=k.head,hx=bw+9,hy=by-26*k.neck,nx=hx+13*hd,pr=k.gait==='prance';
+  c.save();c.translate(x,y);c.scale(s,s);
+  if(fell){c.save();c.translate(-30,0);c.rotate(-1.45);c.translate(20,10)}
+  let bob=-Math.abs(Math.sin(p))*3*k.bob;if(k.gait==='bound')bob=-Math.max(0,Math.sin(p))*5*k.bob;if(fell||stand)bob=0;
+  c.translate(-(nx-2),bob);if(!fell&&(k.gait==='waddle'||k.gait==='stumble'))c.rotate(Math.sin(p*(k.gait==='stumble'?1.7:1))*.05);
+  const off=k.gait==='bound'?[0,0,3.14,3.14]:pr?[1.6,3.2,0,1.6]:[1.2,2.8,0,1.6];
+  const leg=(lx,a,dark)=>{c.strokeStyle=shade(k.coat,dark?-.45:-.25);c.lineWidth=4.2*Math.max(.9,k.w*.92);c.lineCap='round';
+    const up=pr?Math.max(0,Math.sin(a))*8:0,kx=lx+Math.sin(a)*10*k.swing,ky=-lg*.5-up,fx=kx+Math.sin(a*1.4+.6)*8*k.swing,fy=-up*.8;
+    c.beginPath();c.moveTo(lx,-lg);c.lineTo(kx,ky);c.lineTo(fx,fy);c.stroke();c.fillStyle='#24150c';c.fillRect(fx-3,fy-2,6,3)};
+  const A=fell||stand?0:.9;
+  leg(-bw*.6,Math.sin(p+off[0])*A,1);leg(bw*.58,Math.sin(p+off[1])*A,1);
+  c.fillStyle='#fff';c.beginPath();c.ellipse(-bw-1,by-5,5,4,-.6,0,6.29);c.fill();
+  if(k.ex==='bow'){c.fillStyle=k.hc;c.beginPath();c.moveTo(-bw-2,by-6);c.lineTo(-bw-10,by-12);c.lineTo(-bw-10,by);c.fill();c.beginPath();c.moveTo(-bw-2,by-6);c.lineTo(-bw+5,by-13);c.lineTo(-bw+5,by+1);c.fill()}
+  c.fillStyle=k.coat;c.beginPath();c.ellipse(0,by,bw,bh,0,0,6.29);c.fill();c.fillStyle=shade(k.coat,.3);c.beginPath();c.ellipse(0,by+bh*.55,bw*.65,bh*.33,0,0,6.29);c.fill();
+  if(k.hair==='mullet'){c.fillStyle=k.hc;c.beginPath();c.moveTo(hx-8,hy-4);c.quadraticCurveTo(hx-16,hy+8,bw*.35,by-bh*.5);c.lineTo(bw*.6,by-bh*.7);c.quadraticCurveTo(hx-10,hy+4,hx-4,hy-2);c.fill()}
+  c.fillStyle=k.coat;c.beginPath();c.moveTo(bw*.5,by-bh*.65);c.lineTo(hx-9,hy-1);c.lineTo(hx-1,hy+4);c.lineTo(bw*.92,by+2);c.fill();
+  c.beginPath();c.ellipse(hx,hy,10*hd,7*hd,.3,0,6.29);c.fill();c.fillStyle=shade(k.coat,.25);c.beginPath();c.ellipse(hx+8*hd,hy+4*hd,6*hd,4.5*hd,.3,0,6.29);c.fill();
+  c.fillStyle=shade(k.coat,-.15);c.beginPath();c.ellipse(hx-7*hd,hy-5*hd,5,2.2,k.ant==='droop'?.8:-.6,0,6.29);c.fill();
+  c.fillStyle='#1b0f08';c.beginPath();c.arc(hx,hy-3*hd,1.7,0,6.29);c.fill();
+  if(k.ex==='patch'){c.fillStyle='#111';c.beginPath();c.ellipse(hx,hy-3*hd,3.6,3,0,0,6.29);c.fill();c.strokeStyle='#111';c.lineWidth=1.2;c.beginPath();c.moveTo(hx-9,hy-7);c.lineTo(hx+7,hy-1);c.stroke()}
+  if(k.ex==='glasses'){c.strokeStyle='#111';c.lineWidth=1.4;c.beginPath();c.arc(hx,hy-3*hd,3.6,0,6.29);c.moveTo(hx+8.6,hy-1);c.arc(hx+5,hy-1,3.6,0,6.29);c.stroke()}
+  if(d.id===1){c.fillStyle='rgba(255,60,60,.35)';c.beginPath();c.arc(nx,hy+5*hd,8,0,6.29);c.fill();c.fillStyle='#ff2a2a'}else c.fillStyle='#2b1a10';c.beginPath();c.arc(nx,hy+5*hd,3.2*hd,0,6.29);c.fill();
+  const ant=ANT[k.ant],m=k.ant==='small'?.65:1;c.strokeStyle='#e6d2a8';c.lineWidth=k.ant==='short'?3.6:2.4;c.lineCap='round';
+  [[hx-4*hd,hy-6*hd,ANT[k.ant==='wonky'?'classic':k.ant]],[hx,hy-6*hd,ant]].forEach(([ax,ay,sh],j)=>{c.beginPath();sh.forEach(([a1,b1,a2,b2])=>{const q=j?.95:1;c.moveTo(ax+a1*m*q,ay+b1*m*q);c.lineTo(ax+a2*m*q,ay+b2*m*q)});c.stroke()});
+  const hb={x:hx-3*hd,y:hy-7*hd};c.fillStyle=k.hc;c.strokeStyle=k.hc;c.lineWidth=2;
+  ({quiff:()=>{c.beginPath();c.moveTo(hb.x-4,hb.y+1);c.quadraticCurveTo(hb.x+2,hb.y-12,hb.x+11,hb.y-6);c.quadraticCurveTo(hb.x+4,hb.y-3,hb.x+3,hb.y+2);c.fill()},
+    fringe:()=>{c.beginPath();c.ellipse(hb.x+3,hb.y+1,7,3.5,.3,0,6.29);c.fill();c.beginPath();c.moveTo(hb.x+6,hb.y+2);c.lineTo(hb.x+9,hb.y+6);c.moveTo(hb.x+2,hb.y+3);c.lineTo(hb.x+4,hb.y+7);c.stroke()},
+    curls:()=>{[[-2,0],[2,-3],[6,-1],[1,1]].forEach(([a,b])=>{c.beginPath();c.arc(hb.x+a,hb.y+b,2.7,0,6.29);c.fill()})},
+    shaggy:()=>{c.beginPath();c.moveTo(hb.x-6,hb.y+3);[[-4,-5],[-1,0],[1,-7],[4,-1],[7,-6],[9,1],[11,4]].forEach(([a,b])=>c.lineTo(hb.x+a,hb.y+b));c.closePath();c.fill()},
+    mohawk:()=>{for(let i=0;i<4;i++){c.beginPath();c.moveTo(hb.x-6+i*4,hb.y+2);c.lineTo(hb.x-3+i*4,hb.y-8-i);c.lineTo(hb.x-1+i*4,hb.y+2);c.fill()}},
+    bowl:()=>{c.beginPath();c.ellipse(hx,hy-2*hd,10.5*hd,6.5*hd,.3,3.4,6.6);c.fill()},
+    spike:()=>{for(let i=0;i<3;i++){c.beginPath();c.moveTo(hb.x-4+i*5,hb.y+2);c.lineTo(hb.x-3+i*5,hb.y-9);c.lineTo(hb.x+1+i*5,hb.y+2);c.fill()}},
+    mullet:()=>{c.beginPath();c.ellipse(hb.x+1,hb.y,5,3,.2,0,6.29);c.fill()},
+    messy:()=>{c.beginPath();[[-3,-7],[0,-9],[4,-8],[7,-4],[-5,-3]].forEach(([a,b])=>{c.moveTo(hb.x+1,hb.y+1);c.quadraticCurveTo(hb.x+a*.3,hb.y+b,hb.x+a,hb.y+b*.8)});c.stroke()},
+    flattop:()=>{c.fillRect(hb.x-5,hb.y-6,12,7)},
+    wild:()=>{c.lineWidth=1.8;c.beginPath();for(let i=0;i<9;i++){const a=-2.8+i*.35;c.moveTo(hb.x+1,hb.y+1);c.lineTo(hb.x+1+Math.cos(a)*10,hb.y+1+Math.sin(a)*10)}c.stroke()}}[k.hair]||(()=>{}))();
+  if(k.ex==='beanie'){c.fillStyle=k.exc;c.beginPath();c.ellipse(hx-1,hy-3*hd,10*hd,7*hd,.3,3.3,6.5);c.fill();c.fillStyle='#fff';c.fillRect(hx-10,hy-6,18,3);c.beginPath();c.arc(hx-4,hy-14*hd,3.5,0,6.29);c.fill()}
+  leg(-bw*.45,Math.sin(p+off[2])*A,0);leg(bw*.72,Math.sin(p+off[3])*A,0);
+  if(k.ex==='scarf'){c.fillStyle=k.exc;c.beginPath();c.moveTo(bw*.55,by-bh*.8);c.lineTo(bw*.95,by-bh*.4);c.lineTo(bw*.9,by-bh*.05);c.lineTo(bw*.5,by-bh*.45);c.fill();
+    const fl=Math.sin(p*2)*3;c.beginPath();c.moveTo(bw*.58,by-bh*.6);c.lineTo(bw*.58-16,by-bh*.9+fl);c.lineTo(bw*.58-16,by-bh*.5+fl);c.lineTo(bw*.62,by-bh*.3);c.fill()}
+  if(k.ex==='bells'){c.fillStyle='#f6c445';[0,1,2].forEach(i=>{c.beginPath();c.arc(bw*.6+i*4,by-bh*.55+i*3,2.4,0,6.29);c.fill()})}
+  if(k.ex==='tinsel'){c.strokeStyle='#dfe4ea';c.lineWidth=2.5;c.beginPath();for(let i=0;i<=6;i++){const tx=bw*.55+i*2.4,ty=by-bh*.75+i*3+(i%2?1.5:-1.5);i?c.lineTo(tx,ty):c.moveTo(tx,ty)}c.stroke()}
+  c.fillStyle=d.c[0];c.fillRect(-bw*.5,by-bh*.9,22,16);c.strokeStyle=d.c[1];c.lineWidth=2;c.strokeRect(-bw*.5,by-bh*.9,22,16);
+  c.fillStyle='#fff';c.font='700 12px "Barlow Condensed",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(d.id+1,-bw*.5+11,by-bh*.9+8.5);
+  if(fell)c.restore();
+  if(!fell){const dy=by-bh+42;c.save();c.translate(0,dy);
+    c.strokeStyle=d.c[0];c.lineWidth=3;c.beginPath();c.moveTo(9,-53);c.lineTo(bw*.95,by-bh*.3-dy);c.stroke();
+    c.fillStyle=d.c[0];c.beginPath();c.moveTo(-4,-42);c.lineTo(7,-58);c.lineTo(15,-54);c.lineTo(4,-40);c.fill();
+    c.strokeStyle=d.c[1];c.lineWidth=2.5;c.beginPath();c.moveTo(1,-45);c.lineTo(11,-56);c.stroke();
+    c.strokeStyle='#2a1a12';c.lineWidth=3;c.beginPath();c.moveTo(0,-42);c.lineTo(7,-34);c.stroke();
+    const cph=stand?performance.now()/1000*6:ph,ang=-2.35+Math.sin(cph*(.45+urge*.5))*.95*urge,sx2=5,sy2=-55,hx2=sx2+Math.cos(ang)*10,hy2=sy2+Math.sin(ang)*10,ca=ang+.35,ex2=hx2+Math.cos(ca)*16,ey2=hy2+Math.sin(ca)*16;
+    c.strokeStyle=d.c[0];c.lineWidth=3;c.beginPath();c.moveTo(sx2,sy2);c.lineTo(hx2,hy2);c.stroke();
+    c.lineWidth=2.6;c.strokeStyle='#fff';c.beginPath();c.moveTo(hx2,hy2);c.lineTo(ex2,ey2);c.arc(ex2+Math.cos(ca+1.57)*3,ey2+Math.sin(ca+1.57)*3,3,ca-1.57,ca+1.57,true);c.stroke();
+    c.strokeStyle='#e11d2e';c.setLineDash([2.5,2.5]);c.beginPath();c.moveTo(hx2,hy2);c.lineTo(ex2,ey2);c.stroke();c.setLineDash([]);
+    c.fillStyle='#f1c7a5';c.beginPath();c.arc(15,-62,5,0,6.29);c.fill();
+    c.fillStyle=d.c[1]==='#ffffff'?d.c[0]:d.c[1];c.beginPath();c.moveTo(9,-64);c.lineTo(20,-66);c.lineTo(5,-78);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(5,-78,2.6,0,6.29);c.fill();c.restore()}
+  else{c.translate(-(nx-2),0);c.fillStyle=d.c[0];c.fillRect(-30,-16,10,12);c.fillStyle='#f1c7a5';c.beginPath();c.arc(-25,-21,5,0,6.29);c.fill();c.fillStyle=d.c[1];c.beginPath();c.moveTo(-31,-23);c.lineTo(-19,-24);c.lineTo(-30,-36);c.fill()}
+  c.restore()}
+function drawSleigh(c,x,y,s){c.save();c.translate(x,y);c.scale(s,s);
+  c.strokeStyle='#f6c445';c.lineWidth=3;c.beginPath();c.moveTo(-34,14);c.lineTo(30,14);c.quadraticCurveTo(42,14,40,4);c.stroke();c.beginPath();c.moveTo(-20,14);c.lineTo(-20,6);c.moveTo(18,14);c.lineTo(18,6);c.stroke();
+  c.fillStyle='#c8102e';c.beginPath();c.moveTo(-36,-14);c.lineTo(26,-6);c.quadraticCurveTo(34,6,22,8);c.lineTo(-30,8);c.quadraticCurveTo(-42,0,-36,-14);c.fill();
+  c.fillStyle='#e11d2e';c.beginPath();c.arc(-6,-18,12,0,6.29);c.fill();c.fillStyle='#f1c7a5';c.beginPath();c.arc(-2,-34,7,0,6.29);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(0,-28,7,0,3.15);c.fill();c.fillStyle='#e11d2e';c.beginPath();c.moveTo(-9,-38);c.lineTo(5,-38);c.lineTo(-14,-50);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-14,-50,3,0,6.29);c.fill();
+  c.strokeStyle='#8a5a36';c.lineWidth=2;c.beginPath();c.moveTo(4,-16);c.lineTo(10,4);c.stroke();c.restore()}
+function scene(cv,ids,mode){const c=cv.getContext('2d'),t0=performance.now(),par=mode==='parade';let raf;
+  const f=now=>{const t=RM&&par?3:(now-t0)/1000,d=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H){raf=requestAnimationFrame(f);return}
+    if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+    c.setTransform(d,0,0,d,0,0);const gy=H*.6,cam=par?0:t*150;backdrop(c,W,H,cam,gy,'clear',t);
+    c.fillStyle='#eef2f7';c.fillRect(0,gy,W,H-gy);c.fillStyle='#fff';c.fillRect(0,gy-4,W,3);for(let x=-(cam%60);x<W;x+=60)c.fillRect(x,gy-4,3,10);
+    const n=ids.length,s=Math.min(H/(n>1?190:150),W/(n>1?300:200));
+    if(par){const arr=1.4,k=Math.min(1,t/arr),e=1-Math.pow(1-k,3),x=-W*.25+W*.9*e,y=gy+(H-gy)*.75,cx=x-40*s*LOOK[ids[0]].sc,cy=y-55*s;
+      if(t>arr){const a=Math.min(1,(t-arr)/.4),g=c.createRadialGradient(cx,cy,10,cx,cy,H*.65);g.addColorStop(0,`rgba(255,238,180,${.4*a})`);g.addColorStop(1,'rgba(255,238,180,0)');c.fillStyle=g;c.fillRect(0,0,W,H)}
+      const walk=t<arr;drawDeer(c,x,y,s,walk?t*7:null,RD[ids[0]],false,walk?.2:.7);
+      if(t>arr&&t<arr+1.3){const b=(t-arr)/1.3;for(let j=0;j<20;j++){const ang=j/20*6.283+j,r=b*H*(.35+.15*hash(j));c.fillStyle=j%2?'#f6c445':'#fff';c.globalAlpha=1-b;c.beginPath();const px=cx+Math.cos(ang)*r,py=cy+Math.sin(ang)*r,z=6*(1-b)+2;c.moveTo(px,py-z);c.lineTo(px+z*.35,py);c.lineTo(px,py+z);c.lineTo(px-z*.35,py);c.fill()}c.globalAlpha=1}}
+    else ids.forEach((id,i)=>{const y=gy+(H-gy)*(n>1?.35+.55*i/(n-1):.75),x=W*(n>1?.82-.22*i:.66)+Math.sin(t*.8+i*2)*W*.03;drawDeer(c,x,y,s*(n>1?.85+.15*i:1),t*13+i*2,RD[id])});
+    c.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<70;k++){const x=((hash(k)*W-t*40*(1+hash(k+2)))%W+W)%W,y=(hash(k+1)*H+t*50*(.5+hash(k+3)))%H;c.beginPath();c.arc(x,y,1+hash(k+4)*2,0,6.29);c.fill()}
+    if(!RM)raf=requestAnimationFrame(f)};
+  raf=requestAnimationFrame(f);return()=>cancelAnimationFrame(raf)}
+function confetti(cv){const c=cv.getContext('2d'),cols=['#f6c445','#fff','#e11d2e','#8be39a'];
+  const ps=Array.from({length:170},()=>({x:Math.random(),y:-Math.random(),v:rnd(.08,.22),r:rnd(0,6.28),w:rnd(-3,3),col:cols[Math.floor(Math.random()*4)]}));let raf,last=performance.now();
+  const f=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const d=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+    if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
+    ps.forEach(p=>{p.y+=p.v*dt;p.r+=p.w*dt;if(p.y>1.05){p.y=-.05;p.x=Math.random()}c.save();c.translate(p.x*W,p.y*H);c.rotate(p.r);c.fillStyle=p.col;c.fillRect(-5,-2.5,10,5);c.restore()});
+    if(!RM)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);return()=>cancelAnimationFrame(raf)}
+
+/* ---------- the race ---------- */
+let RA=null;
+function msg(t){$('#rvMsg').textContent=t}
+function say(t){$('#rvCom').textContent=t;speak(t)}
+function closeRace(){if(RA)RA.stop();RA=null;$('#rv').hidden=true;try{speechSynthesis.cancel()}catch(e){}render()}
+function runRace(){const i=cur();if(i<0)return;const race=S.races[i];
+  if(!race.res){genResult(race);save()}
+  stopScenes();const rv=$('#rv');rv.hidden=false;$('#rvRes').hidden=true;$('#rvRes').innerHTML='';msg('');
+  $('#rvName').textContent=race.name;$('#rvInfo').textContent=`${dist(race.f)} · ${WX[race.wx].n} · Going: ${WX[race.wx].g}`;
+  say('The runners are going down to the start…');
+  const cv=$('#cv'),c=cv.getContext('2d'),res=race.res,ids=race.runners,n=ids.length,L=1800+race.f*380;
+  const fences=race.gn?Array.from({length:8},(_,k)=>Math.round(L*(k+1)/9.4)):[];
+  const winT=res.tim[res.order[0]],finishT=Math.max(...res.order.map(id=>res.tim[id]));
+  let W=0,H=0,dpr=1;const size=()=>{dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)};size();addEventListener('resize',size);
+  const flakes=Array.from({length:{clear:0,snow:150,blizzard:450,fog:60,ice:30}[race.wx]},()=>({x:Math.random(),y:Math.random(),s:rnd(.5,1.6)}));
+  const st={t0:performance.now(),last:performance.now(),off:false,cam:-220,nextCom:1.5,ranks:{},leader:null,saidHalf:false,saidFinal:false,saidWin:false,fell:{},hoof:0,fence:-1,judge:0,posAt:0,done:false,skip:false};
+  RA={stop:()=>{st.drone&&st.drone.stop();cancelAnimationFrame(st.raf);removeEventListener('resize',size);crowd(0)},skip:()=>{st.skip=true}};
+  callToPost();
+  const fallOf=id=>res.fallers.find(f=>f.id===id);
+  const EV=res.ev||[],evOf=id=>EV.filter(e=>e.id===id);
+  const base=(id,t)=>{const sh=res.shape[id],T=(res.run&&res.run[id])||res.tim[id];let te=t;
+    evOf(id).forEach(e=>{const k=Math.min(Math.max(t-e.ta,0),e.dur||0);if(e.type==='carrot')te-=k;if(e.type==='cracker')te+=.8*k});
+    const u=te/T;if(t<=0)return 0;if(u<1){const q=u*(1-u);return L*(u+sh.s*q+sh.w*Math.sin(6.283*sh.m*u+sh.ph)*q)}return L+Math.min(320,Math.max(0,t-res.tim[id])*(L/T)*.45)};
+  const pos=(id,t)=>{const sn=evOf(id).find(e=>e.type==='santa');if(sn&&t>=sn.ta)return{x:base(id,sn.ta)+(t-sn.ta)*90,fell:false,lift:t-sn.ta};
+    let x=base(id,t);
+    const f=fallOf(id);if(f){const fx=fences[f.fence]+30;if(x>=fx)return{x:fx+Math.min(50,(x-fx)*.25),fell:true}}return{x,fell:false}};
+  const nm=id=>RD[id].name;
+  const margin=dx=>{const l=dx/40;return l<.3?'a nose':l<.6?'a neck':l<1.2?'half a length':l<2?'a length':Math.round(l)+' lengths'};
+  function talk(t,live){const a=live[0],b=live[1],c3=live[2]||live[1],z=live[live.length-1],prog=a.x/L,rk={};live.forEach((p,k)=>rk[p.id]=k);let line=null;
+    if(st.leader!==null&&st.leader!==a.id&&prog>.08)line=`${nm(a.id)} takes it up! ${nm(st.leader)} is headed.`;
+    if(!line){let best=null,g=1;live.forEach(p=>{const w=st.ranks[p.id];if(w!==undefined&&w-rk[p.id]>g&&rk[p.id]>0){g=w-rk[p.id];best=p}});if(best)line=`${nm(best.id)} is making ground hand over fist, up into ${ord(rk[best.id]+1)}!`}
+    if(!line&&prog>.8&&!st.saidFinal){st.saidFinal=true;line=`Into the final furlong! ${nm(a.id)} leads by ${margin(a.x-b.x)}, ${nm(b.id)} is closing!`}
+    if(!line&&prog>.45&&!st.saidHalf){st.saidHalf=true;line=`Halfway: ${nm(a.id)} from ${nm(b.id)} and ${nm(c3.id)}. ${nm(z.id)} has it all to do.`}
+    if(!line){const o=[`${nm(a.id)} still bowling along in front.`,`${nm(b.id)} tracking the leader, waiting to pounce.`,`${nm(live[Math.floor(live.length/2)].id)} travelling ominously well in midfield.`,`${nm(z.id)} is struggling at the back.`,WXLINE[race.wx]];line=o[Math.floor(Math.random()*o.length)]}
+    st.leader=a.id;st.ranks=rk;say(line)}
+  function frame(now){const dt=Math.min(.05,(now-st.last)/1000);st.last=now;const el=(now-st.t0)/1000,COUNT=4.2;let t=0;
+    if(st.skip){t=finishT+3;st.off=true;msg('')}
+    else if(el<COUNT){msg(el<1.8?"Under starter's orders":el<2.6?'3':el<3.4?'2':'1')}
+    else{t=el-COUNT;if(!st.off){st.off=true;bell();say(`And they're off in ${race.name}!`)}if(t<1.3)msg("They're off!");else if(!st.saidWin)msg('')}
+    const P=ids.map((id,lane)=>({id,lane,...pos(id,t)}));
+    const live=P.filter(p=>!p.fell&&!p.lift).sort((a,b)=>(b.x<L?b.x:L+1e6-res.tim[b.id]*1000)-(a.x<L?a.x:L+1e6-res.tim[a.id]*1000)),down=P.filter(p=>p.fell||p.lift);
+    const ranked=live.concat(down);
+    const lead=live.length?Math.min(live[0].x,L+160):0,target=Math.max(-220,Math.min(lead-W*.62,L+420-W)),oldCam=st.cam;
+    st.cam=st.skip?target:st.cam+(target-st.cam)*Math.min(1,dt*3);
+    /* events */
+    if(st.off&&!st.skip&&t<winT){
+      down.filter(p=>p.fell).forEach(p=>{if(!st.fell[p.id]){st.fell[p.id]=1;const f=fallOf(p.id);say(`${nm(p.id)} has come down at the ${ord(f.fence+1)}! Elf ${RD[p.id].jockey} is fine, just embarrassed.`);st.nextCom=t+3.2;tone(110,0,.5,'sawtooth',.06)}});
+      if(fences.length){const k=fences.findIndex(f=>f>lead);const passed=(k<0?fences.length:k)-1;if(passed>st.fence){st.fence=passed;if(passed>=0&&t>=st.nextCom-2){say(`Over the ${ord(passed+1)} and ${nm(live[0].id)} leads them.`);st.nextCom=t+3}}}
+      EV.forEach((e,k)=>{const sk='e'+k;
+        if(e.type==='santa'&&!st[sk+'w']&&t>=e.ta-1.3){st[sk+'w']=1;say("Hang on… what's that in the sky?");st.nextCom=t+3;[2093,2349,2637,2349].forEach((f,j)=>tone(f,j*.12,.15,'sine',.05))}
+        if(!st[sk]&&t>=e.ta){st[sk]=1;st.nextCom=t+3.4;
+          if(e.type==='santa'){say(`Santa swoops in and scoops up ${nm(e.id)}! He must be a reindeer short for tonight's deliveries!`);crowd(.3)}
+          if(e.type==='carrot')say(`${nm(e.id)} has spotted a carrot in the snow and stopped for a snack!`);
+          if(e.type==='cracker'){say(`BANG! A Christmas cracker goes off and ${nm(e.id)} is away like a rocket!`);tone(90,0,.35,'sawtooth',.14);tone(180,0,.2,'square',.08);crowd(.3)}}});
+      if(t>=st.nextCom&&live.length>1){st.nextCom=t+3.4;talk(t,live)}
+    }
+    if(st.off&&AC&&S.sound&&!st.skip&&t<winT+1.6){const now=AC.currentTime,prog=Math.min(1,lead/L),g=(.1+.22*prog)*(t>winT?Math.max(0,1-(t-winT)/1.6):1);
+      if(!st.hg)st.hg=[0,1,2,3,4].map(i=>({next:now+i*.09,per:rnd(.38,.46)}));
+      st.hg.forEach(h=>{if(h.next<now)h.next=now;while(h.next<now+.12){[0,.075,.15].forEach((o,j)=>hoof(h.next+o,g*(j===2?1:.65)));h.next+=h.per}})}
+    if(!st.saidWin&&t>=winT){st.saidWin=true;const g=res.tim[res.order[1]]-winT;st.drone&&st.drone.stop();
+      if(g<.15&&!st.skip){say(`PHOTO FINISH! ${nm(res.order[0])} and ${nm(res.order[1])} nose to nose on the line!`);msg('Photo finish!');st.judge=t+1.8;tone(440,0,.3,'square',.04);tone(440,.6,.3,'square',.04)}
+      else{dunDun();say(`${nm(res.order[0])} wins ${race.name}!`);msg(`${nm(res.order[0])} wins!`)}}
+    if(st.judge&&t>=st.judge){st.judge=0;dunDun();say(`The judge calls it: ${nm(res.order[0])} wins by a nose!`);msg(`${nm(res.order[0])} wins!`)}
+    /* draw */
+    c.setTransform(dpr,0,0,dpr,0,0);const top=H*.4,bot=H*.95,laneH=(bot-top)/n,cam=st.cam;
+    backdrop(c,W,H,cam,top-6,race.wx,el);
+    const x0=L-1050-cam,x1=L+280-cam;if(x1>0&&x0<W){const h=top*.32,y=top-8-h;c.fillStyle='#5a0813';c.fillRect(x0,y,x1-x0,h);
+      c.fillStyle='#c8102e';c.beginPath();c.moveTo(x0-20,y);c.lineTo(x1+20,y);c.lineTo(x1,y-h*.28);c.lineTo(x0,y-h*.28);c.fill();
+      const cols=['#f6c445','#ffffff','#e11d2e','#2a8fd6','#8be39a'];for(let i=0;i<(x1-x0)/10;i++){const cx=x0+6+i*10;if(cx<-10||cx>W+10)continue;for(let j=0;j<4;j++){const k=i*7+j;c.fillStyle=cols[Math.floor(hash(k)*5)];c.beginPath();c.arc(cx,y+9+j*h/4.4-Math.abs(Math.sin(el*(st.saidWin?9:3)+k))*2.5,3.6,0,6.29);c.fill()}}}
+    c.fillStyle=race.wx==='ice'?'#d4eaf7':race.wx==='blizzard'?'#dfe3e8':'#eef2f6';c.fillRect(0,top-4,W,H-top+4);
+    c.strokeStyle='rgba(110,130,165,.18)';c.lineWidth=1;for(let i=1;i<n;i++){const y=top+i*laneH;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+    if(race.wx==='ice'){c.strokeStyle='rgba(255,255,255,.8)';for(let k=Math.floor(cam/140);k<(cam+W)/140+1;k++){const x=k*140-cam+hash(k)*60,y=top+hash(k+3)*(bot-top);c.beginPath();c.moveTo(x,y);c.lineTo(x+30,y);c.stroke()}}
+    c.fillStyle='#fff';c.fillRect(0,top-10,W,3);for(let x=Math.floor(cam/60)*60;x<cam+W+60;x+=60)c.fillRect(x-cam,top-10,3,12);
+    const ppf=L/race.f;c.font='700 14px "Barlow Condensed",sans-serif';c.textAlign='center';c.textBaseline='middle';
+    for(let k=1;k<race.f;k++){const x=L-k*ppf-cam;if(x<-40||x>W+40)continue;c.fillStyle='#fff';c.fillRect(x-2,top-40,4,32);c.fillStyle='#c8102e';c.fillRect(x-14,top-54,28,18);c.fillStyle='#fff';c.fillText(k+'f',x,top-45)}
+    fences.forEach((f,k)=>{const x=f-cam;if(x<-60||x>W+60)return;c.fillStyle='#24502c';c.beginPath();c.moveTo(x-8,top);c.lineTo(x+8,top);c.lineTo(x+20,bot+6);c.lineTo(x+2,bot+6);c.fill();c.fillStyle='#fff';c.fillRect(x-8,top-3,16,4);
+      c.fillStyle='#f6c445';c.fillRect(x-12,top-30,24,18);c.fillStyle='#3a0710';c.fillText(k+1,x,top-21)});
+    if(t<1.2){const x=-36-cam;c.fillStyle='#5b6474';for(let i=0;i<n;i++)c.fillRect(x,top+i*laneH+2,24,laneH-4);c.fillStyle='#8f98a8';c.fillRect(x,top-6,24,6)}
+    const fx=L-cam;if(fx>-60&&fx<W+60){c.fillStyle='#c8102e';c.fillRect(fx-2,top-2,4,bot-top+10);c.fillStyle='#fff';c.fillRect(fx-3,top-78,6,76);
+      c.fillStyle='#c8102e';c.beginPath();c.arc(fx,top-84,16,0,6.29);c.fill();c.fillStyle='#fff';c.fillRect(fx-16,top-87,32,6)}
+    P.forEach(p=>{const d=RD[p.id],y=top+(p.lane+.88)*laneH,s=Math.min(laneH/38,H/330)*(.85+.3*p.lane/Math.max(1,n-1)),sx=p.x-cam;if(sx<-200||sx>W+200)return;
+      let jy=0;if(!p.fell)for(const f of fences){const dx=p.x-46*s-(f-30);if(dx>-60&&dx<60)jy=-Math.sin(Math.PI*(dx+60)/120)*24*s}
+      const ce=evOf(p.id),car=ce.find(e=>e.type==='carrot'&&t>=e.ta&&t<e.ta+e.dur),ck=ce.find(e=>e.type==='cracker'&&t>=e.ta&&t<e.ta+e.dur),sn=ce.find(e=>e.type==='santa'&&t>=e.ta-1.3);
+      let ly=0;if(p.lift)ly=-p.lift*p.lift*H*.12-p.lift*H*.1;
+      if(sn){const k=Math.min(1,(t-sn.ta+1.3)/1.3),gx=sx-6*s+(1-k)*W*.5,gy=y+ly-(105+(1-k)*H*.6/s)*s;drawSleigh(c,gx,gy,s)}
+      if(ck){c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2;for(let j=0;j<4;j++){const yy=y-(14+j*14)*s;c.beginPath();c.moveTo(sx-150*s,yy);c.lineTo(sx-70*s-j*8,yy);c.stroke()}
+        const b=t-ck.ta;if(b<.9){for(let j=0;j<14;j++){const a=j/14*6.283,r=b*170*s;c.fillStyle=j%2?'#f6c445':'#e11d2e';c.beginPath();c.arc(sx-20*s+Math.cos(a)*r,y-40*s+Math.sin(a)*r,5*s*(1-b),0,6.29);c.fill()}
+          c.font=`400 ${34*s}px "Abril Fatface",serif`;c.textAlign='center';c.lineWidth=4;c.strokeStyle='#3a0710';c.strokeText('BANG!',sx-10*s,y-110*s);c.fillStyle='#f6c445';c.fillText('BANG!',sx-10*s,y-110*s)}}
+      if(car){c.fillStyle='#ff7a00';c.beginPath();c.moveTo(sx-6*s,y-2*s);c.lineTo(sx+24*s,y-9*s);c.lineTo(sx+22*s,y+1*s);c.fill();c.fillStyle='#2f8a3a';c.beginPath();c.moveTo(sx+22*s,y-6*s);c.lineTo(sx+34*s,y-14*s);c.lineTo(sx+32*s,y-2*s);c.fill();
+        const tw=118*s,bx=sx+14*s,by=y-96*s;c.fillStyle='#fff';c.beginPath();c.roundRect(bx,by-14*s,tw,28*s,10*s);c.fill();c.beginPath();c.moveTo(bx+10*s,by+12*s);c.lineTo(bx+2*s,by+26*s);c.lineTo(bx+22*s,by+12*s);c.fill();
+        c.font=`600 ${17*s}px "Barlow Condensed",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#9c1426';c.fillText('Ooh, a carrot!',bx+tw/2,by)}
+      const moving=st.off&&!p.fell&&!car;drawDeer(c,sx,y+jy+ly,s,moving?t*(ck?26:15)+p.lane*1.7:0,d,p.fell,moving?(p.x/L>.65?1:.45):0);
+      if(p.lift)return;
+      c.font=`600 ${Math.max(12,14*s)}px "Barlow Condensed",sans-serif`;c.textAlign='right';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(10,20,40,.75)';
+      const lb=`${d.id+1} ${d.name}`;c.strokeText(lb,sx-82*s,y-30*s);c.fillStyle='#fff';c.fillText(lb,sx-82*s,y-30*s)});
+    c.fillStyle='#fff';flakes.forEach(f=>{f.y+=dt*(.06+.1*f.s)*(race.wx==='blizzard'?2.6:1);f.x+=dt*(race.wx==='blizzard'?-.3:-.02)*f.s-(st.cam-oldCam)/W*.5*f.s;
+      if(f.y>1){f.y=0;f.x=Math.random()}f.x=(f.x%1+1)%1;c.globalAlpha=.85;c.beginPath();c.arc(f.x*W,f.y*H,f.s*(race.wx==='blizzard'?2:1.8),0,6.29);c.fill()});c.globalAlpha=1;
+    if(race.wx==='fog'){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(225,232,240,.15)');g.addColorStop(.6,'rgba(225,232,240,.45)');g.addColorStop(1,'rgba(225,232,240,.2)');c.fillStyle=g;c.fillRect(0,0,W,H)}
+    c.fillStyle='rgba(8,16,31,.55)';c.fillRect(16,10,W-32,36);c.fillStyle='rgba(255,255,255,.5)';c.fillRect(30,27,W-60,2);c.fillStyle='#c8102e';c.fillRect(W-32,16,4,24);
+    ranked.slice().reverse().forEach(p=>{const d=RD[p.id],x=30+(W-60)*Math.min(1,Math.max(0,p.x/L));c.fillStyle=d.c[0];c.strokeStyle=d.c[1];c.lineWidth=2.5;c.beginPath();c.arc(x,28,11,0,6.29);c.fill();c.stroke();
+      c.fillStyle='#fff';c.font='700 13px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillText(d.id+1,x,29)});
+    const endNow=t>finishT+2.6&&!st.judge;if(endNow||now-st.posAt>250){st.posAt=now;$('#rvPos').innerHTML=ranked.map(p=>`<li>${bib(p.id)}<span>${esc(RD[p.id].name)}</span>${p.fell?'<em>Fell</em>':p.lift?'<em>Santa</em>':''}</li>`).join('')}
+    if(endNow){st.done=true;crowd(0);removeEventListener('resize',size);settle(race);if(ONLINE)rpc('settle_race',{p_race:race.id}).then(hostRefresh).catch(fail);msg('');$('#rvRes').innerHTML=resultHTML(race);$('#rvRes').hidden=false;render();return}
+    st.raf=requestAnimationFrame(frame)}
+  st.raf=requestAnimationFrame(frame)}
+function resultHTML(r){const o=r.res.order,pl=places(r),sp=r.sp,k=Math.max(3,pl?pl.k:3);
+  const rows=o.slice(0,k).map((id,i)=>`<li class="p${i+1}"><span class="pos">${ord(i+1)}</span>${bib(id)}<span>${esc(RD[id].name)}</span><span class="sp">SP ${fs(sp[id])}</span></li>`).join('');
+  const outs=r.res.fallers.map(f=>esc(RD[f.id].name)+' fell at the '+ord(f.fence+1)).concat((r.res.ev||[]).filter(e=>e.type==='santa').map(e=>esc(RD[e.id].name)+' was taken by Santa'));
+  const fell=outs.length?`<p>Non-finishers: ${outs.join(', ')}</p>`:'';
+  const tot={};r.wins.forEach(w=>{(tot[w.pid]=tot[w.pid]||{x:0,d:[]}).x+=w.x;tot[w.pid].d.push(w.d)});
+  const wl=Object.entries(tot).sort((a,b)=>b[1].x-a[1].x).map(([pid,w])=>`<li><b>${money(w.x)}</b>${esc(player(pid)?.name||'?')}<br><small>${esc(w.d.join('; '))}</small></li>`).join('');
+  const bon=r.bonus.length?`<p><small>Owners' bonuses: ${esc(r.bonus.map(b=>`${player(b.pid)?.name} +${money(b.a)} (${RD[b.id].name})`).join(', '))}</small></p>`:'';
+  return `<div class="res-card"><p class="kick">Result · ${esc(r.name)}</p><ol class="plc">${rows}</ol>${fell}
+  <h3>Collect from the bookie</h3>${wl?`<ul class="wins">${wl}</ul>`:'<p>Nobody collects. The bookie cleans up!</p>'}${bon}
+  <div class="btns"><button class="go" data-act="toBoard">Show the leaderboard</button><button data-act="closeRace">Back to the paddock</button></div></div>`}
+
+/* ---------- screens ---------- */
+function setupHTML(){return `<section class="setup"><div class="hero"><p class="kick">A Christmas race night</p><h1>Twelve reindeer. One Grand National. You're the bookie.</h1>
+  <p>Parade the runners, reveal the weather and the paddock gossip, take everyone's bets, then watch them race under the northern lights.</p><canvas class="scene" data-ids="3,1,0"></canvas></div>
+  <form id="setupF">${ONLINE&&MEETS&&MEETS.length?`<div class="box"><h3>Your race nights</h3><div class="btns">${MEETS.map(m=>`<button type="button" data-act="openMeet" data-v="${m.id}">${esc(m.title)} · ${esc(m.join_code)}</button>`).join('')}</div></div>`:''}<h2>Open a new meeting</h2><label>Name of the meeting<input id="sTitle" value="The North Pole Christmas Races"></label>
+  <label>Who's playing? One name per line<textarea id="sNames" rows="10" placeholder="Mum&#10;Dad&#10;Holly&#10;Grandad"></textarea></label>
+  <div class="row2"><label>Starting bank (£)<input id="sBank" type="number" value="1000" min="100" step="50"></label><label>Races before the National<select id="sN"><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label></div>
+  <label class="chk"><input type="checkbox" id="sOwn" checked><span>Owners' syndicates: everyone is drawn a share in a reindeer and gets a bonus whenever it finishes in the top three (double in the National).</span></label>
+  <button class="go">Open the meeting</button>
+  ${ONLINE?`<small>Signed in as ${esc(ME&&ME.email||'')} · <button type="button" class="lnk" data-act="signOut">Sign out</button></small>`:`<details><summary>Restore a saved meeting from a backup</summary><textarea id="sRestore" rows="3" placeholder="Paste a backup here"></textarea><button type="button" data-act="restore">Restore</button></details>`}</form></section>`}
+function loginHTML(){return `<section class="setup"><div class="hero"><p class="kick">A Christmas race night</p><h1>Twelve reindeer. One Grand National. You're the bookie.</h1><canvas class="scene" data-ids="3,1,0"></canvas></div>
+  <form id="loginF"><h2>Bookie sign in</h2><p class="mut">Use the email and password you added in Supabase.</p><label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
+  <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label><p class="err">${esc(LOGIN_ERR)}</p><button class="go">Sign in</button></form></section>`}
+function cardHTML(){const gn=S.races[S.races.length-1],go=oddsMap(gn),top=byFav(gn).slice(0,3),ci=cur();
+  const favs=top.map((id,i)=>`<div class="fav"><span class="rank">${i+1}</span>${bib(id)}<span>${esc(RD[id].name)}<br><small>${esc(RD[id].jockey)} · Form ${RD[id].form}</small></span><span class="od">${fs(go[id])}</span></div>`).join('');
+  const races=S.races.map((r,i)=>{const od=oddsMap(r),pos=r.settled?Object.fromEntries(r.res.order.map((id,k)=>[id,k+1])):null,pl=places(r);
+    const tag=r.settled?`<span class="tag">Result: ${esc(RD[r.res.order[0]].name)} won</span>`:i===ci?'<span class="tag next">Next up</span>':'<span class="tag">Later tonight</span>';
+    const rows=(r.settled?r.runners.slice().sort((a,b)=>(pos[a]||99)-(pos[b]||99)):r.runners).map(id=>`<tr><td>${bib(id)}</td><td><b>${esc(RD[id].name)}</b><br><small>${esc(RD[id].jockey)} · ${esc(RD[id].trainer)}</small></td><td class="fm">${RD[id].form}</td><td class="od">${r.settled?(pos[id]?ord(pos[id]):'Out'):fs(od[id])}</td></tr>`).join('');
+    return `<article class="rc ${r.gn?'gn':''}"><div class="rc-h"><p class="kick">Race ${i+1}${r.gn?' · The big one':''}</p><h2>${esc(r.name)}</h2>
+      <small>${dist(r.f)} · ${r.runners.length} runners · ${r.wxShown?WX[r.wx].n+', going '+WX[r.wx].g.toLowerCase():'Conditions revealed on the night'} · ${pl?`Each-way ${pl.k} places at 1/${Math.round(1/pl.f)}`:'Win only'}</small>${tag}</div><table><tbody>${rows}</tbody></table></article>`}).join('');
+  return `<div class="wrap"><section class="chero"><div class="txt"><p class="kick">Official race card</p><h1>${esc(S.title)}</h1>
+    <p>${S.races.length} races · ${S.players.length} punters · Everyone starts with ${money(S.startBank)}</p><h3>Grand National favourites</h3>${favs}</div><canvas class="scene" data-ids="${top.slice().reverse().join(',')}"></canvas></section>
+    <div class="races">${races}</div></div>`}
+function paradeHTML(){const d=RD[ui.pd],gn=S.races[S.races.length-1],od=oddsMap(gn)[d.id],stars=Math.max(1,Math.min(5,Math.round((d.rating-56)/7)));
+  const own=S.ownersOn?(S.owners[d.id]||[]).map(pid=>player(pid)?.name).filter(Boolean):[];
+  return `<section class="parade"><canvas class="scene" data-mode="parade" data-ids="${d.id}"></canvas><div class="pd-info"><p class="kick">The parade · ${ui.pd+1} of 12</p>
+  <h1>${bib(d.id)} ${esc(d.name)}</h1><p class="bio">${esc(d.bio)}</p>
+  <dl class="facts"><dt>Jockey</dt><dd>${esc(d.jockey)}</dd><dt>Trainer</dt><dd>${esc(d.trainer)}</dd><dt>Form</dt><dd>${d.form}</dd><dt>Class</dt><dd>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</dd>
+  <dt>Best trip</dt><dd>${TRIP[d.trip]}</dd><dt>Loves</dt><dd>${WX[d.likes].n}</dd><dt>Hates</dt><dd>${WX[d.hates].n}</dd>${S.ownersOn?`<dt>Owners</dt><dd>${own.length?esc(own.join(', ')):'Unowned'}</dd>`:''}</dl>
+  <div class="pd-odds"><span>Grand National odds</span><b>${fs(od)}</b></div>
+  <nav class="pd-nav"><button data-act="pd" data-v="-1">Previous</button>${RD.map((r,i)=>`<button class="n ${i===ui.pd?'on':''}" data-act="pdg" data-v="${i}" aria-label="${esc(r.name)}">${i+1}</button>`).join('')}<button class="go" data-act="pd" data-v="1">Next</button></nav></div></section>`}
+function raceHTML(){const i=cur();
+  if(i<0)return `<section class="wrap done"><p class="kick">That's racing</p><h1>Every race has been run.</h1><p>Time to crown the champion.</p><button class="go" data-act="tab" data-v="board">Go to the leaderboard</button></section>`;
+  const r=S.races[i],od=oddsMap(r),pv=r.prev,pl=places(r),locked=!!r.res,fav=byFav(r);
+  const mv=id=>{if(!pv||!pv[id])return'';const a=pv[id][0]/pv[id][1],b=od[id][0]/od[id][1];return b<a-1e-9?`<span class="in">In from ${fs(pv[id])}</span>`:b>a+1e-9?`<span class="out">Out from ${fs(pv[id])}</span>`:''};
+  const rows=fav.map((id,k)=>{const si=ui.sel.indexOf(id),own=S.ownersOn?(S.owners[id]||[]).map(p=>player(p)?.name).filter(Boolean):[];
+    return `<button class="orow ${si>=0?'on':''}" data-act="pick" data-v="${id}" ${locked?'disabled':''}>${bib(id)}<span><b>${esc(RD[id].name)}</b>${k===0?'<span class="pk">FAV</span>':''}${ui.type==='fc'&&si>=0?`<span class="pk">${si?'2nd':'1st'}</span>`:''}<small>${esc(RD[id].jockey)} · Form ${RD[id].form}${own.length?' · Owners: '+esc(own.join(', ')):''}</small></span><span class="mv">${mv(id)}</span><span class="od">${fs(od[id])}</span></button>`}).join('');
+  const w=WX[r.wx],suits=r.runners.filter(id=>RD[id].likes===r.wx).map(id=>RD[id].name),hates=r.runners.filter(id=>RD[id].hates===r.wx).map(id=>RD[id].name);
+  const cond=r.wxShown?`<div class="wx on"><p class="kick">Conditions</p><h2>${w.n}</h2><p>Going: <b>${w.g}</b></p><small>${suits.length?'Suits '+esc(suits.join(', '))+'. ':''}${hates.length?'Bad news for '+esc(hates.join(', '))+'.':''}${!suits.length&&!hates.length?'Nobody in this field is bothered either way.':''}</small></div>`
+    :`<div class="wx"><p class="kick">Conditions</p><h2>Under wraps</h2><small>The clerk of the course is out with a torch. Reveal the weather to see who it suits.</small></div>`;
+  const news=r.news.slice(0,r.newsShown).map(nw=>`<li class="${nw.m>0?'up':'dn'}">${esc(nw.t).replace('{n}','<b>'+esc(RD[nw.id].name)+'</b>')}<span>${nw.m>0?'Odds shorten':'Odds drift'}</span></li>`).join('');
+  const chips=S.players.map(p=>`<button class="chip ${ui.pid===p.id?'on':''}" data-act="pp" data-v="${p.id}" ${locked?'disabled':''}><b>${esc(p.name)}</b><span>${money(p.bank)}</span>${r.bets.some(b=>b.pid===p.id)?'<i class="dot"></i>':''}</button>`).join('');
+  const total=r.bets.reduce((a,b)=>a+b.stake,0);
+  const slip=r.bets.slice().reverse().map(b=>`<li><b>${esc(player(b.pid)?.name||'?')}</b>${locked?'':`<button data-act="rm" data-v="${b.id}" aria-label="Remove bet">Undo</button>`}<span>${esc(desc(b))}${b.src==='phone'?' <span class="pk">PHONE</span>':''}</span></li>`).join('');
+  return `<section class="rh"><div><p class="kick">Race ${i+1} of ${S.races.length}${r.gn?' · The big one':''}</p><h1>${esc(r.name)}</h1><p>${dist(r.f)} · ${r.runners.length} runners · ${pl?`Each-way: ${pl.k} places at 1/${Math.round(1/pl.f)} odds`:'Win only'}${r.gn?' · Owners\' bonuses doubled':''}</p></div>
+    <div class="steps"><button data-act="wx" ${r.wxShown||locked?'disabled':''}>Reveal the weather</button><button data-act="news" ${r.newsShown>=r.news.length||locked?'disabled':''}>Paddock news (${r.newsShown}/${r.news.length})</button><button data-act="phOpen" ${locked?'disabled':''}>${r.open&&!locked?'Close phone betting':'Open phone betting'}</button><button class="go" data-act="start">${locked?'Run the race':'Start the race'}</button></div></section>
+  <div class="wrap rgrid"><div><h3>The betting ring${r.wxShown||r.newsShown?'':' · Morning prices'}${r.open&&!locked?' <span class="pk">PHONE BETTING OPEN</span>':''}</h3>${rows}</div>
+    <div class="desk"><div><h3>1. Who's betting?</h3><div class="chips">${chips}</div></div>
+      <div><h3>2. What kind of bet?</h3><div class="seg">${[['win','Win'],['ew','Each-way'],['fc','Forecast']].map(([k,l])=>`<button class="${ui.type===k?'on':''}" data-act="type" data-v="${k}">${l}</button>`).join('')}</div></div>
+      <div><h3>3. How much?</h3><div class="stakes">${[10,25,50,100,250].map(v=>`<button class="stk ${+ui.stake===v?'on':''}" data-act="stk" data-v="${v}">£${v}</button>`).join('')}<button class="stk" data-act="stk" data-v="all">All in</button><input id="stake" type="number" min="1" value="${esc(ui.stake)}" aria-label="Stake in pounds"></div></div>
+      <p id="sum"></p><button class="go" data-act="place" ${locked?'disabled':''}>Place bet</button></div>
+    <div class="side">${cond}${news?`<div><h3>Paddock news</h3><ul class="news">${news}</ul></div>`:''}
+      <div class="slip"><h3>Bet slip · ${r.bets.length} bet${r.bets.length===1?'':'s'} · ${money(total)} staked</h3>${slip?`<ul>${slip}</ul>`:'<small>No bets yet.</small>'}</div></div></div>`}
+function boardHTML(){const N=S.races.length,done=S.races.filter(r=>r.settled).length,all=done===N,ps=S.players.slice().sort((a,b)=>b.bank-a.bank),max=Math.max(1,...ps.map(p=>p.bank));
+  const last=S.races.slice().reverse().find(r=>r.settled);let big=null;if(last){const t={};last.wins.forEach(w=>t[w.pid]=(t[w.pid]||0)+w.x);const e=Object.entries(t).sort((a,b)=>b[1]-a[1])[0];if(e)big={n:player(e[0])?.name,x:e[1]}}
+  const rows=ps.map((p,k)=>{const ch=p.bank-(S.prevSnap[p.id]??S.startBank);return `<li class="t${k}"><span class="rk">${k+1}</span><span>${esc(p.name)}${p.bail?` <small>bailed out${p.bail>1?' ×'+p.bail:''}</small>`:''}</span><span class="bar"><i style="width:${(p.bank/max*100).toFixed(1)}%"></i></span><b class="bk">${money(p.bank)}</b><span class="ch ${ch>0?'up':ch<0?'dn':''}">${done?(ch>0?'+':'')+money(ch):''}</span></li>`}).join('');
+  const stats=`<div class="stats"><div class="stat">Bookie's book<b>${S.bookie>=0?'+':''}${money(S.bookie)}</b></div>${last?`<div class="stat">Last race<b>${esc(RD[last.res.order[0]].name)} ${fs(last.sp[last.res.order[0]])}</b></div>`:''}${big?`<div class="stat">Biggest collect<b>${esc(big.n)} ${money(big.x)}</b></div>`:''}</div>`;
+  const head=all&&ps.length?`<section class="lbh champ"><canvas id="cf"></canvas><p class="kick">Champion of ${esc(S.title)}</p><h1>${esc(ps[0].name)}</h1><p>Finishes the night with ${money(ps[0].bank)}</p>${stats}<div class="btns"><button class="go" data-act="resetRaces">Run the night again</button></div></section>`
+    :`<section class="lbh"><p class="kick">${done?`After race ${done} of ${N}`:'Before the first race'}</p><h1>${done?esc(ps[0].name)+' leads the field':'Everyone starts level'}</h1>${stats}<div class="btns">${all?'':'<button class="go" data-act="tab" data-v="race">On to the next race</button>'}<button data-act="resetRaces">Reset the races</button></div></section>`;
+  return `<div class="wrap">${head}<ol class="lbl">${rows}</ol></div>`}
+function playersHTML(){const rows=S.players.map(p=>`<li><input value="${esc(p.name)}" data-rename="${p.id}" aria-label="Name"><b>${money(p.bank)}</b><button data-act="adj" data-v="${p.id}:-50">−£50</button><button data-act="adj" data-v="${p.id}:50">+£50</button><button data-act="bail" data-v="${p.id}">Bailout £250</button>${p.pin?`<button data-act="rpin" data-v="${p.id}">Reset PIN</button>`:''}<button data-act="rmp" data-v="${p.id}">Remove</button></li>`).join('');
+  const own=RD.map(d=>`<div>${bib(d.id)}<span>${esc((S.owners[d.id]||[]).map(pid=>player(pid)?.name).filter(Boolean).join(', ')||'Unowned')}</span></div>`).join('');
+  return `<div class="wrap pgrid"><div class="box"><h2>Punters</h2><ul class="plist">${rows}</ul><form id="addP" class="stakes"><input id="newP" placeholder="Late arrival's name" style="flex:1;width:auto"><button class="go">Add player</button></form></div>
+  <div class="box"><h2>Settings</h2><label class="chk"><input type="checkbox" data-set="sound" ${S.sound?'checked':''}><span>Race sounds (fanfare, hooves, crowd)</span></label>
+    <label class="chk"><input type="checkbox" data-set="speech" ${S.speech?'checked':''}><span>Spoken commentary using the browser's voice</span></label>
+    <label class="chk"><input type="checkbox" data-set="ownersOn" ${S.ownersOn?'checked':''}><span>Owners' bonuses (£100 for a win, £40 for a place, doubled in the National)</span></label>
+    ${ONLINE?'':`<label>Phone betting link (your live site address, once it's hosted)<input data-setv="siteUrl" value="${esc(S.siteUrl||'')}" placeholder="https://…"></label>`}
+    <h3>Syndicates</h3><div class="own">${own}</div>
+    ${ONLINE?`<h3>Meeting</h3><small>Everything is saved in Supabase as you go. Join code: <b>${esc(S.code)}</b></small><div class="btns">`:`<h3>Backup</h3><small>The meeting saves itself in this browser. Copy a backup before the night starts, just in case.</small>
+    <div class="btns"><button data-act="copy">Copy backup</button></div><textarea id="restoreT" rows="3" placeholder="Paste a backup here to restore it"></textarea><div class="btns"><button data-act="restore">Restore backup</button>`}<button class="go" data-act="resetRaces">Reset the races</button><button data-act="reset">${ONLINE?'Switch meeting':'Start a new meeting'}</button>${ONLINE?'<button data-act="signOut">Sign out</button>':''}</div><small>Reset the races keeps everyone's names, PINs and syndicates, puts all players back to their starting money and draws a fresh set of races. Start a new meeting wipes everything, players included.</small><div class="btns"></div></div></div>`}
+
+/* ---------- phones ---------- */
+let QRL=null;function qr(el,text){const go=()=>{el.innerHTML='';try{new QRCode(el,{text,width:300,height:300,colorDark:'#3a0710',colorLight:'#ffffff'})}catch(e){el.textContent=text}};
+  if(window.QRCode)return go();if(!QRL){QRL=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}QRL.then(go,()=>{el.textContent=text})}
+function phoneScreen(){const p=ph.pid&&player(ph.pid);
+  if(ph.step==='name'||!p){Object.assign(ph,{step:'name'});return `<div class="ph-top"><b>Reindeer Race Night</b></div><div class="ph-body"><h2>Who are you?</h2><p class="mut">Tap your name to join the betting.</p>
+    <div class="ph-names">${S.players.map(x=>`<button data-act="phName" data-v="${x.id}"><span>${esc(x.name)}</span><small>${x.pin?'Joined':'New'}</small></button>`).join('')}</div></div>`}
+  if(ph.step==='pin')return `<div class="ph-top"><button class="lnk" data-act="phOut">Back</button><b>${esc(p.name)}</b></div><div class="ph-body ph-pin"><h2>${p.pin?'Enter your PIN':'Choose a 4-digit PIN'}</h2>
+    <p class="mut">${p.pin?'The one you picked earlier.':'So nobody else can bet with your money.'}</p><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<ph.pin.length?'on':''}"></i>`).join('')}</div><p class="err">${esc(ph.err)}</p>
+    <div class="keypad">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button data-act="phKey" data-v="${k}">${k==='del'?'Delete':k}</button>`:'<span></span>').join('')}</div></div>`;
+  const ci=cur(),r=ci>=0?S.races[ci]:null;let body='';
+  if(ph.tab==='bet'){
+    if(!r)body=`<h2>That's racing!</h2><p class="mut">Every race has been run. Check the table.</p>`;
+    else{const od=oddsMap(r),open=r.open&&!r.res,pl=places(r);
+      const st=r.res?(r.settled?'Result in':"They're racing!"):open?'Betting open':'Betting closed';
+      body=`<p class="kick">Race ${ci+1} of ${S.races.length}</p><h2>${esc(r.name)}</h2><p class="mut">${dist(r.f)} · ${r.wxShown?WX[r.wx].n:'Weather not revealed yet'}</p><span class="pill ${open?'open':''}">${st}</span>${ph.msg?`<p class="ph-msg">${esc(ph.msg)}</p>`:''}
+      <div class="ph-odds">${byFav(r).map(id=>{const k=ph.sel.indexOf(id);return `<button class="${k>=0?'on':''}" data-act="phPick" data-v="${id}" ${open?'':'disabled'}>${bib(id)}<span>${esc(RD[id].name)}${ph.type==='fc'&&k>=0?` <span class="pk">${k?'2nd':'1st'}</span>`:''}</span><b>${fs(od[id])}</b></button>`}).join('')}</div>
+      ${open?`<div class="seg">${[['win','Win'],['ew','Each-way'],['fc','Forecast']].filter(([k])=>k!=='ew'||pl).map(([k,l])=>`<button class="${ph.type===k?'on':''}" data-act="phType" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="stakes">${[10,25,50,100].map(v=>`<button class="stk ${+ph.stake===v?'on':''}" data-act="phStk" data-v="${v}">£${v}</button>`).join('')}<button class="stk" data-act="phStk" data-v="all">All in</button><input id="phStake" type="number" min="1" value="${esc(ph.stake)}" aria-label="Stake in pounds"></div>
+      <p id="phSum" class="mut"></p><button class="go" data-act="phPlace">Place bet</button>`:'<p class="mut">The bookie opens betting before each race. Keep an eye on the TV.</p>'}`}}
+  if(ph.tab==='mine'){const rows=[];S.races.forEach((rr,i)=>rr.bets.filter(b=>b.pid===p.id).forEach(b=>rows.push({i,rr,b})));
+    body=`<h2>My bets</h2>${rows.length?`<ul class="ph-bets">${rows.reverse().map(({i,rr,b})=>`<li><small>Race ${i+1} · ${esc(rr.name)}</small><span>${esc(desc(b))}</span><b class="${rr.settled?(b.ret>0?'up':'dn'):''}">${rr.settled?(b.ret>0?'Won '+money(b.ret):'Lost'):'Running'}</b>${!rr.res&&rr.open?`<button data-act="phUndo" data-v="${b.id}">Cancel bet</button>`:''}</li>`).join('')}</ul>`:'<p class="mut">No bets yet.</p>'}`}
+  if(ph.tab==='table'){const ps=S.players.slice().sort((a,b)=>b.bank-a.bank);body=`<h2>The table</h2><ol class="ph-table">${ps.map((x,k)=>`<li class="${x.id===p.id?'me':''}"><span>${k+1}</span><span>${esc(x.name)}</span><b>${money(x.bank)}</b></li>`).join('')}</ol>`}
+  return `<div class="ph-top"><b>${esc(p.name)}</b><span class="bal">${money(p.bank)}</span></div><div class="ph-body">${body}</div>
+    <nav class="ph-nav">${[['bet','Bet'],['mine','My bets'],['table','Table']].map(([k,l])=>`<button class="${ph.tab===k?'on':''}" data-act="phTab" data-v="${k}">${l}</button>`).join('')}<button data-act="phOut">Log out</button></nav>`}
+function phonesHTML(){const url=ONLINE?joinUrl():(S.siteUrl||''),joined=S.players.filter(p=>p.pin);
+  return `<div class="wrap phw"><section class="join"><p class="kick">Show this on the TV</p><h1>Scan to place your bets</h1>
+    <div class="qr" id="qr">${url?'':'<p>Your QR code appears here once the game has a live site address. Add it under Players → Settings.</p>'}</div>${ONLINE?`<p class="url">Join code ${esc(S.code)}</p>`:''}
+    ${url?`<p class="url">${esc(url.replace(/^https?:\/\//,''))}</p>`:''}<h3>${joined.length} of ${S.players.length} joined</h3><div class="chips">${S.players.map(p=>`<span class="chip ${p.pin?'on':''}"><b>${esc(p.name)}</b></span>`).join('')}</div></section>
+    ${ONLINE?`<section class="box"><p class="kick">Test it</p><h2>Scan the code with your own phone</h2><p class="mut">Phones join here, pick their name and set a PIN. Open phone betting on the race screen and their bets appear in the bet slip straight away, marked PHONE.</p></section>`:`<section><p class="kick">Phone preview</p><p class="mut">This is what everyone sees on their phone. Bets placed here go into the same bet slip as the laptop. Once it's hosted, each phone runs this for real.</p><div class="phone">${phoneScreen()}</div></section>`}</div>`}
+
+/* ---------- render & events ---------- */
+let stops=[];function stopScenes(){stops.forEach(f=>f());stops=[]}
+function render(){stopScenes();const app=$('#app');
+  if(PHONE){$('.top').hidden=true;app.innerHTML=`<div class="phone-full">${S&&MEET?phoneScreen():`<div class="ph-top"><b>Reindeer Race Night</b></div><div class="ph-body"><p>${esc(PHERR||'Joining the race night…')}</p></div>`}</div>`;const ps=$('#phSum');if(ps)ps.textContent=summary(ph);return}
+  $('#tabs').hidden=!S;
+  if(!S){app.innerHTML=ONLINE&&!ME?loginHTML():setupHTML();$('#prog').textContent=''}
+  else{const t=S.tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+    const ci=cur();$('#prog').textContent=ci<0?'All races run':`Race ${ci+1} of ${S.races.length}`;
+    app.innerHTML=t==='parade'?paradeHTML():t==='race'?raceHTML():t==='board'?boardHTML():t==='players'?playersHTML():t==='phones'?phonesHTML():cardHTML();
+    const qe=$('#qr'),qu=ONLINE&&S.code?joinUrl():S.siteUrl;if(qe&&qu)qr(qe,qu);
+    const sm=$('#sum');if(sm)sm.textContent=summary(ui);const ps=$('#phSum');if(ps)ps.textContent=summary(ph)}
+  document.querySelectorAll('canvas.scene').forEach(cv=>stops.push(scene(cv,cv.dataset.ids.split(',').map(Number),cv.dataset.mode)));
+  const cf=$('#cf');if(cf)stops.push(confetti(cf))}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+function ask(m,yes){$('#mdT').textContent=m;$('#md').hidden=false;$('#mdY').onclick=()=>{$('#md').hidden=true;yes()};$('#mdN').onclick=()=>{$('#md').hidden=true}}
+function restoreFrom(txt){try{const x=JSON.parse(txt);if(!x||x.v!==1||!Array.isArray(x.races))throw 0;S=x;save();render();toast('Meeting restored')}catch(e){toast("That doesn't look like a valid backup")}}
+const ACT={
+  tab:v=>{S.tab=v;save();render();scrollTo(0,0);if(v==='parade')taDa(1.3)},
+  pd:v=>{ui.pd=(ui.pd+(+v)+12)%12;render();taDa(1.3)},pdg:v=>{ui.pd=+v;render();taDa(1.3)},
+  wx:()=>{const r=S.races[cur()];r.prev=oddsMap(r);r.wxShown=true;save();render();toast(`Weather: ${WX[r.wx].n}. The odds are moving!`)},
+  news:()=>{const r=S.races[cur()];if(r.newsShown>=r.news.length)return;r.prev=oddsMap(r);r.newsShown++;save();render();toast('Breaking news from the paddock')},
+  start:()=>{const r=S.races[cur()];r.open=false;if(!r.res&&!r.wxShown){r.prev=oddsMap(r);r.wxShown=true}runRace()},
+  pp:v=>{ui.pid=ui.pid===v?null:v;render()},
+  pick:v=>{const id=+v;if(ui.type==='fc'){const k=ui.sel.indexOf(id);if(k>=0)ui.sel.splice(k,1);else{if(ui.sel.length>=2)ui.sel=[];ui.sel.push(id)}}else ui.sel=ui.sel[0]===id?[]:[id];render()},
+  type:v=>{ui.type=v;if(v!=='fc')ui.sel=ui.sel.slice(0,1);render()},
+  stk:v=>{const p=S&&ui.pid?player(ui.pid):null;ui.stake=v==='all'?(p?p.bank:0):+v;if(v==='all'&&!p)toast('Pick a punter first');render()},
+  place:()=>placeBet(),
+  phOpen:()=>{const r=S.races[cur()];r.open=!r.open;save();render();toast(r.open?'Phone betting is open':'Phone betting is closed')},
+  rpin:v=>{const p=player(v);if(p){delete p.pin;save();render();toast(`${p.name} can choose a new PIN`)}},
+  phName:v=>{ph.pid=v;ph.step='pin';ph.pin='';ph.err='';render()},
+  phKey:v=>{const p=player(ph.pid);if(!p)return;if(v==='del'){ph.pin=ph.pin.slice(0,-1);ph.err='';render();return}if(ph.pin.length>=4)return;ph.pin+=v;
+    if(ph.pin.length===4){if(!p.pin){p.pin=ph.pin;save();ph.step='home';ph.tab='bet'}else if(p.pin===ph.pin){ph.step='home';ph.tab='bet'}else{ph.err='Wrong PIN, try again';ph.pin=''}}render()},
+  phOut:()=>{Object.assign(ph,{step:'name',pid:null,pin:'',sel:[],err:''});render()},
+  phTab:v=>{ph.tab=v;render()},
+  phUndo:v=>{ACT.rm(v);ph.msg='Bet cancelled, money back';render()},
+  phPick:v=>{ph.msg='';const id=+v;if(ph.type==='fc'){const k=ph.sel.indexOf(id);if(k>=0)ph.sel.splice(k,1);else{if(ph.sel.length>=2)ph.sel=[];ph.sel.push(id)}}else ph.sel=ph.sel[0]===id?[]:[id];render()},
+  phType:v=>{ph.type=v;if(v!=='fc')ph.sel=ph.sel.slice(0,1);render()},
+  phStk:v=>{const p=player(ph.pid);ph.stake=v==='all'?(p?p.bank:0):+v;render()},
+  phPlace:()=>{const r=S.races[cur()];if(!r||!r.open||r.res){ph.msg='Betting is closed right now';render();return}const b=makeBet(ph,'phone');ph.msg=typeof b==='string'?b:'Bet placed! '+desc(b);if(typeof b!=='string')ph.sel=[];render()},
+  rm:v=>{const r=S.races[cur()],k=r.bets.findIndex(b=>b.id===v);if(k<0||r.res)return;const b=r.bets[k],p=player(b.pid);if(p)p.bank+=b.stake;r.bets.splice(k,1);save();render()},
+  skip:()=>RA&&RA.skip(),closeRace:()=>closeRace(),toBoard:()=>{closeRace();S.tab='board';save();render();scrollTo(0,0)},
+  adj:v=>{const[id,a]=v.split(':'),p=player(id);if(p){p.bank=Math.max(0,p.bank+(+a));save();render()}},
+  bail:v=>{const p=player(v);if(p){p.bank+=250;p.bail=(p.bail||0)+1;save();render();toast(`${p.name} has been bailed out by the Bank of Santa`)}},
+  rmp:v=>{const p=player(v);if(!p)return;ask(`Remove ${p.name} from the meeting? Any open bets are refunded first.`,()=>{const i=cur();if(i>=0&&!S.races[i].res)S.races[i].bets=S.races[i].bets.filter(b=>b.pid!==v);S.players=S.players.filter(x=>x.id!==v);S.owners.forEach(o=>{const k=o.indexOf(v);if(k>=0)o.splice(k,1)});save();render()})},
+  copy:()=>{const j=JSON.stringify(S);const fb=()=>{const t=$('#restoreT');if(t){t.value=j;t.select()}toast('Backup is in the box below. Copy it somewhere safe')};try{navigator.clipboard.writeText(j).then(()=>toast('Backup copied. Paste it somewhere safe'),fb)}catch(e){fb()}},
+  restore:()=>restoreFrom(($('#sRestore')||$('#restoreT')).value),
+  resetRaces:()=>ask(`Reset the races? Every player goes back to ${money(S.startBank)}, all bets and results are cleared, and you get a fresh set of races. Players, PINs and syndicates are kept.`,resetRaces),
+  reset:()=>ask("Start a brand new meeting? Tonight's results will be wiped.",()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}render()}),
+  fs:()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>toast('Full screen is not available here'))}catch(e){toast('Full screen is not available here')}}
+};
+/* ---------- online: Supabase ---------- */
+let sb=null,ME=null,MEETS=null,MEET=null,CH=null,LOGIN_ERR='',PHERR='',BUSY=false,PENDING=false,RT=null;
+function loadSB(){return new Promise((ok,no)=>{if(window.supabase)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Could not load Supabase. Check the internet connection.'));document.head.appendChild(sc)})}
+async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args);if(error)throw new Error(error.message);return data}
+async function q(p){const{data,error}=await p;if(error)throw new Error(error.message);return data}
+function fail(e){console.error(e);toast(e&&e.message||String(e))}
+const soon=f=>{clearTimeout(RT);RT=setTimeout(()=>f().catch(fail),200)};
+const joinUrl=()=>location.origin+location.pathname+'?join='+S.code;
+const genCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const ownerOf=pid=>S.owners.findIndex(o=>o.includes(pid));
+const pubRace=r=>({weather:r.wxShown?r.wx:null,weather_shown:!!r.wxShown,news:r.news.slice(0,r.newsShown),news_shown:r.newsShown,status:r.settled?'settled':r.res?'running':r.open?'open':'upcoming',odds:oddsMap(r),probs:probs(r),prev_odds:r.prev||null,place_terms:places(r),result:r.res||null,sp:r.sp||null});
+const betFromRow=b=>({id:b.id,pid:b.player_id,type:b.type,sel:b.sel,stake:b.stake,fr:b.odds&&b.odds.n!==undefined?[b.odds.n,b.odds.d]:undefined,fcN:b.odds&&b.odds.fc,pl:b.place_terms||undefined,src:b.source,ret:b.ret});
+function raceFromRow(row,sec,bets,bonus){const r={id:row.id,name:row.name,f:row.furlongs,gn:row.is_gn,runners:row.runners,wx:sec?sec.weather:row.weather,wxShown:row.weather_shown,news:sec?sec.news:(row.news||[]),newsShown:row.news_shown,
+  bets:bets.map(betFromRow),res:(row.status==='running'||row.status==='settled')?row.result:null,settled:row.status==='settled',open:row.status==='open',prev:row.prev_odds,sp:row.sp,odds:row.odds,probs:row.probs};
+  if(r.settled){r.wins=r.bets.filter(b=>b.ret>0).map(b=>({pid:b.pid,x:b.ret,d:desc(b)}));r.bonus=bonus.map(l=>({pid:l.player_id,a:l.amount,id:ownerOf(l.player_id)}))}return r}
+function calmRender(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#app').contains(a)){PENDING=true;return}render()}
+document.addEventListener('focusout',()=>{if(PENDING)setTimeout(()=>{const a=document.activeElement;if(PENDING&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){PENDING=false;render()}},60)});
+/* host */
+async function hostBoot(){try{await loadSB();sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey);
+  const{data:{session}}=await sb.auth.getSession();
+  if(session&&!session.user.is_anonymous){ME=session.user;const mid=lget('rrn-meeting');if(mid){try{await loadMeeting(mid);return}catch(e){console.warn(e)}}await listMeetings()}}
+  catch(e){LOGIN_ERR=e.message}render()}
+async function listMeetings(){MEETS=await q(sb.from('meetings').select('id,title,join_code,created_at').eq('host_id',ME.id).order('created_at',{ascending:false}))}
+async function loadMeeting(mid){
+  const m=await q(sb.from('meetings').select('*').eq('id',mid).single());
+  const[pl,sy,rs,sec,bt,lg]=await Promise.all([q(sb.from('players').select('*').eq('meeting_id',mid).order('sort')),q(sb.from('syndicates').select('*').eq('meeting_id',mid)),
+    q(sb.from('races').select('*').eq('meeting_id',mid).order('idx')),q(sb.from('race_secrets').select('*').eq('meeting_id',mid)),
+    q(sb.from('bets').select('*').eq('meeting_id',mid).order('created_at')),q(sb.from('ledger').select('*').eq('meeting_id',mid).eq('reason','owner_bonus'))]);
+  const prefs=lget('rrn-host-'+mid)||{},owners=Array.from({length:12},()=>[]);sy.forEach(x=>owners[x.reindeer_no].push(x.player_id));
+  S={v:1,mid,code:m.join_code,title:m.title,startBank:m.start_bank,ownersOn:m.owners_on,bookie:m.bookie,owners,sound:prefs.sound!==false,speech:!!prefs.speech,tab:prefs.tab||'card',
+    players:pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined})),races:[]};
+  const sm={};sec.forEach(x=>sm[x.race_id]=x);
+  S.races=rs.map(r=>raceFromRow(r,sm[r.id],bt.filter(b=>b.race_id===r.id),lg.filter(l=>l.race_id===r.id)));
+  const bank=Object.fromEntries(S.players.map(p=>[p.id,p.bank]));S.snap=prefs.snap||bank;S.prevSnap=prefs.prevSnap||bank;
+  lset('rrn-meeting',mid);subscribeHost();render()}
+async function hostRefresh(){if(!S||!S.mid)return;
+  const[pl,bt,m]=await Promise.all([q(sb.from('players').select('*').eq('meeting_id',S.mid).order('sort')),q(sb.from('bets').select('*').eq('meeting_id',S.mid).order('created_at')),q(sb.from('meetings').select('bookie').eq('id',S.mid).single())]);
+  S.players=pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined}));S.bookie=m.bookie;
+  S.races.forEach(r=>{r.bets=bt.filter(b=>b.race_id===r.id).map(betFromRow);if(r.settled)r.wins=r.bets.filter(b=>b.ret>0).map(b=>({pid:b.pid,x:b.ret,d:desc(b)}))});
+  save();calmRender()}
+function subscribeHost(){if(CH)sb.removeChannel(CH);const f='meeting_id=eq.'+S.mid;
+  CH=sb.channel('host-'+S.mid).on('postgres_changes',{event:'*',schema:'public',table:'bets',filter:f},()=>soon(hostRefresh))
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'bets'},()=>soon(hostRefresh))
+    .on('postgres_changes',{event:'*',schema:'public',table:'players',filter:f},()=>soon(hostRefresh)).subscribe()}
+const DB={
+  async create(){const code=genCode();const m=await q(sb.from('meetings').insert({title:S.title,join_code:code,start_bank:S.startBank,owners_on:S.ownersOn}).select().single());S.mid=m.id;S.code=code;
+    await q(sb.from('players').insert(S.players.map((p,i)=>({id:p.id,meeting_id:m.id,name:p.name,bank:p.bank,sort:i}))));
+    const syn=S.owners.flatMap((ps,no)=>ps.map(pid=>({player_id:pid,meeting_id:m.id,reindeer_no:no})));if(syn.length)await q(sb.from('syndicates').insert(syn));
+    await DB.races();lset('rrn-meeting',m.id);save();subscribeHost()},
+  async races(){await q(sb.from('races').insert(S.races.map((r,i)=>({id:r.id,meeting_id:S.mid,idx:i,name:r.name,furlongs:r.f,is_gn:r.gn,runners:r.runners,...pubRace(r)}))));
+    await q(sb.from('race_secrets').insert(S.races.map(r=>({race_id:r.id,meeting_id:S.mid,weather:r.wx,news:r.news}))))},
+  push(r){return q(sb.from('races').update(pubRace(r)).eq('id',r.id))}};
+const OACT={
+  wx:()=>{const r=S.races[cur()];r.prev=oddsMap(r);r.wxShown=true;save();render();toast(`Weather: ${WX[r.wx].n}. The odds are moving!`);DB.push(r).catch(fail)},
+  news:()=>{const r=S.races[cur()];if(r.newsShown>=r.news.length)return;r.prev=oddsMap(r);r.newsShown++;save();render();toast('Breaking news from the paddock');DB.push(r).catch(fail)},
+  phOpen:()=>{const r=S.races[cur()];r.open=!r.open;render();toast(r.open?'Phone betting is open':'Phone betting is closed');DB.push(r).catch(e=>{r.open=!r.open;render();fail(e)})},
+  start:async()=>{if(BUSY)return;BUSY=true;const r=S.races[cur()];try{r.open=false;if(!r.res&&!r.wxShown){r.prev=oddsMap(r);r.wxShown=true}if(!r.res)genResult(r);await DB.push(r);await hostRefresh();runRace()}catch(e){fail(e)}finally{BUSY=false}},
+  place:async()=>{if(BUSY)return;const r=S.races[cur()],p=player(ui.pid);if(!p)return toast('Pick a punter first');if(!ui.sel.length||(ui.type==='fc'&&ui.sel.length<2))return toast(ui.type==='fc'?'Pick 1st and 2nd for a forecast':'Pick a reindeer');
+    BUSY=true;try{const b=await rpc('place_bet',{p_race:r.id,p_player:p.id,p_type:ui.type,p_sel:ui.type==='fc'?ui.sel.slice(0,2):ui.sel.slice(0,1),p_stake:Math.round(+ui.stake||0)});toast(`${p.name}: ${desc(betFromRow(b))}`);ui.pid=null;ui.sel=[];await hostRefresh()}catch(e){fail(e)}finally{BUSY=false}},
+  rm:async v=>{try{await rpc('undo_bet',{p_bet:v});await hostRefresh()}catch(e){fail(e)}},
+  adj:async v=>{const[id,a]=v.split(':');try{await rpc('adjust_bank',{p_player:id,p_amount:+a,p_reason:'adjust'});await hostRefresh()}catch(e){fail(e)}},
+  bail:async v=>{const p=player(v);try{await rpc('adjust_bank',{p_player:v,p_amount:250,p_reason:'bailout'});await hostRefresh();toast(`${p?p.name:'They'} have been bailed out by the Bank of Santa`)}catch(e){fail(e)}},
+  rpin:async v=>{const p=player(v);try{await rpc('reset_pin',{p_player:v});await hostRefresh();toast(`${p?p.name:'They'} can choose a new PIN`)}catch(e){fail(e)}},
+  rmp:v=>{const p=player(v);if(!p)return;ask(`Remove ${p.name}? Their bets and history are deleted too.`,async()=>{try{await q(sb.from('players').delete().eq('id',v));S.owners.forEach(o=>{const k=o.indexOf(v);if(k>=0)o.splice(k,1)});await hostRefresh()}catch(e){fail(e)}})},
+  resetRaces:()=>ask(`Reset the races? Every player goes back to ${money(S.startBank)}, all bets and results are cleared, and you get a fresh set of races. Players, PINs and syndicates are kept.`,async()=>{try{await rpc('reset_meeting',{p_meeting:S.mid});resetRaces();await DB.races();await hostRefresh()}catch(e){fail(e)}}),
+  reset:()=>ask('Switch to another meeting? Nothing is deleted, you can come back to this one.',async()=>{if(CH)sb.removeChannel(CH);S=null;lset('rrn-meeting',null);await listMeetings().catch(fail);render()}),
+  openMeet:async v=>{try{await loadMeeting(v)}catch(e){fail(e)}},
+  signOut:async()=>{try{await sb.auth.signOut()}catch(e){}if(CH)sb.removeChannel(CH);S=null;ME=null;MEETS=null;lset('rrn-meeting',null);render()}};
+/* phone */
+async function phoneBoot(){render();try{await loadSB();sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey);
+  let{data:{session}}=await sb.auth.getSession();
+  if(!session){const{data,error}=await sb.auth.signInAnonymously();if(error)throw new Error(error.message);session=data.session}ME=session.user;
+  MEET=await q(sb.from('meetings').select('id,title,start_bank,owners_on,join_code').eq('join_code',JOIN).maybeSingle());
+  if(!MEET){PHERR=`There's no race night with the code ${JOIN}. Check the QR code on the TV.`;render();return}
+  await phoneRefresh();
+  const mine=lget('rrn-phone-'+MEET.id),me=S.players.find(p=>p.id===mine&&p.uid===ME.id);if(me){ph.pid=me.id;ph.step='home'}
+  const f='meeting_id=eq.'+MEET.id;
+  CH=sb.channel('phone-'+MEET.id).on('postgres_changes',{event:'*',schema:'public',table:'races',filter:f},()=>soon(phoneRefresh))
+    .on('postgres_changes',{event:'*',schema:'public',table:'players',filter:f},()=>soon(phoneRefresh))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bets',filter:f},()=>soon(phoneRefresh))
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'bets'},()=>soon(phoneRefresh)).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)soon(phoneRefresh)});render()}
+  catch(e){PHERR=e.message;render()}}
+async function phoneRefresh(){const mid=MEET.id;
+  const[pl,sy,rs,bt]=await Promise.all([q(sb.from('players').select('id,name,bank,bailouts,joined,auth_user_id,sort').eq('meeting_id',mid).order('sort')),q(sb.from('syndicates').select('*').eq('meeting_id',mid)),
+    q(sb.from('races').select('*').eq('meeting_id',mid).order('idx')),q(sb.from('bets').select('*').eq('meeting_id',mid).order('created_at'))]);
+  const was=S&&S.races?Object.fromEntries(S.races.map(r=>[r.id,r.settled])):{},owners=Array.from({length:12},()=>[]);sy.forEach(x=>owners[x.reindeer_no].push(x.player_id));
+  S={v:1,mid,code:MEET.join_code,title:MEET.title,startBank:MEET.start_bank,ownersOn:MEET.owners_on,owners,players:pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined,uid:p.auth_user_id})),races:[]};
+  S.races=rs.map(r=>raceFromRow(r,null,bt.filter(b=>b.race_id===r.id),[]));
+  S.races.forEach((r,i)=>{if(r.settled&&was[r.id]===false&&ph.pid&&r.res){const mine=r.bets.filter(b=>b.pid===ph.pid),won=mine.reduce((a,b)=>a+(b.ret||0),0);
+    ph.msg=`${RD[r.res.order[0]].name} won race ${i+1}! `+(mine.length?(won?`You collected ${money(won)}.`:'No luck this time.'):'')}});
+  calmRender()}
+const PACT={
+  phKey:async v=>{const p=player(ph.pid);if(!p||ph.busy)return;if(v==='del'){ph.pin=ph.pin.slice(0,-1);ph.err='';render();return}if(ph.pin.length>=4)return;ph.pin+=v;render();
+    if(ph.pin.length<4)return;ph.busy=true;ph.err='Checking…';render();
+    try{const ok=await rpc('claim_player',{p_player:p.id,p_pin:ph.pin});if(ok){ph.step='home';ph.tab='bet';ph.err='';lset('rrn-phone-'+MEET.id,p.id);await phoneRefresh()}else{ph.err='Wrong PIN, try again';ph.pin=''}}
+    catch(e){ph.err=e.message;ph.pin=''}ph.busy=false;render()},
+  phOut:()=>{lset('rrn-phone-'+MEET.id,null);Object.assign(ph,{step:'name',pid:null,pin:'',sel:[],err:'',msg:''});render()},
+  phPlace:async()=>{const r=S.races[cur()];if(!r||!r.open||r.res){ph.msg='Betting is closed right now';render();return}if(ph.busy)return;ph.busy=true;
+    try{const b=await rpc('place_bet',{p_race:r.id,p_player:ph.pid,p_type:ph.type,p_sel:ph.type==='fc'?ph.sel.slice(0,2):ph.sel.slice(0,1),p_stake:Math.round(+ph.stake||0)});ph.msg='Bet placed! '+desc(betFromRow(b));ph.sel=[];await phoneRefresh()}
+    catch(e){ph.msg=e.message}ph.busy=false;render()},
+  phUndo:async v=>{try{await rpc('undo_bet',{p_bet:v});ph.msg='Bet cancelled, money back';await phoneRefresh()}catch(e){ph.msg=e.message;render()}}};
+if(ONLINE)Object.assign(ACT,PHONE?PACT:OACT);
+document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb&&S){ACT.tab(tb.dataset.tab);return}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.v,b)}});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='loginF'){LOGIN_ERR='';sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value}).then(async({data,error})=>{if(error){LOGIN_ERR=error.message;render();return}ME=data.user;const mid=lget('rrn-meeting');if(mid){try{await loadMeeting(mid);return}catch(x){}}await listMeetings().catch(fail);render()});return}
+  if(e.target.id==='setupF'){const names=$('#sNames').value.split('\n').map(s=>s.trim()).filter(Boolean);if(names.length<2)return toast('Add at least two players');
+    newMeeting({title:$('#sTitle').value.trim()||'Reindeer Race Night',names,bank:Math.max(100,Math.round(+$('#sBank').value||1000)),n:+$('#sN').value,owners:$('#sOwn').checked});
+    if(ONLINE){toast('Setting up the meeting…');DB.create().then(()=>{render();scrollTo(0,0)}).catch(x=>{S=null;render();fail(x)});return}render();scrollTo(0,0)}
+  if(e.target.id==='addP'){const n=$('#newP').value.trim();if(!n)return;const p={id:'p'+Date.now().toString(36),name:n,bank:S.startBank,bail:0};S.players.push(p);S.snap[p.id]=p.bank;S.prevSnap[p.id]=p.bank;
+    let m=0;S.owners.forEach((o,i)=>{if(o.length<S.owners[m].length)m=i});S.owners[m].push(p.id);save();render();toast(`${n} joins with ${money(p.bank)} and a share in ${RD[m].name}`);
+    if(ONLINE)(async()=>{await q(sb.from('players').insert({id:p.id,meeting_id:S.mid,name:p.name,bank:p.bank,sort:S.players.length}));await q(sb.from('syndicates').insert({player_id:p.id,meeting_id:S.mid,reindeer_no:m}));await hostRefresh()})().catch(fail)}});
+document.addEventListener('input',e=>{if(e.target.id==='phStake'){ph.stake=e.target.value;const s=$('#phSum');if(s)s.textContent=summary(ph)}if(e.target.id==='stake'){ui.stake=e.target.value;const s=$('#sum');if(s)s.textContent=summary(ui);document.querySelectorAll('.stk').forEach(x=>x.classList.toggle('on',+x.dataset.v===+ui.stake))}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rename){const p=player(t.dataset.rename);if(p){p.name=t.value.trim()||p.name;save();if(ONLINE)q(sb.from('players').update({name:p.name}).eq('id',p.id)).catch(fail)}}if(t.dataset.set){S[t.dataset.set]=t.checked;save();if(ONLINE&&t.dataset.set==='ownersOn')q(sb.from('meetings').update({owners_on:t.checked}).eq('id',S.mid)).catch(fail)}if(t.dataset.setv){S[t.dataset.setv]=t.value.trim();save();render()}});
+document.addEventListener('keydown',e=>{if(!S||$('#rv').hidden===false)return;if(S.tab==='parade'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){if(e.key==='ArrowRight')ACT.pd(1);if(e.key==='ArrowLeft')ACT.pd(-1)}});
+
+const h=window.claude?.hot;
+function boot(d){let st=d&&d.v===1?d:null;if(!st){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v===1)st=x}catch(e){}}S=st;try{h?.snapshot?.(()=>S||{})}catch(e){}render()}
+if(ONLINE)(PHONE?phoneBoot:hostBoot)();else if(h?.ready)h.ready(boot);else boot(h?.data??{});
+}
+</script>
+</body>
+</html>
