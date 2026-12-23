@@ -42,11 +42,11 @@ input,select,textarea{font:16px Barlow,sans-serif;background:rgba(0,0,0,.28);col
 .setup{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:calc(100vh - 64px)}
 .hero{background:var(--red);padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:16px}.hero p{font-size:20px;max-width:34em}
 canvas.scene{width:100%;display:block;border-radius:16px;background:#0b1730}.hero canvas.scene{flex:1;min-height:280px}
-.setup form{padding:clamp(24px,4vw,56px);display:grid;gap:16px;align-content:start}
+.setup form{padding:clamp(24px,4vw,56px);display:grid;gap:16px;align-content:start}.setup-r{display:grid;align-content:start}.setup-r .box{margin:clamp(16px,3vw,32px) clamp(16px,3vw,32px) 0;padding:20px}
 label{display:grid;gap:6px;font:600 17px 'Barlow Condensed',sans-serif}.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chk{display:flex;gap:10px;align-items:flex-start;font:400 16px Barlow,sans-serif}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 details summary{cursor:pointer;color:var(--mut)}details{display:grid;gap:8px}
-@media(max-width:860px){.setup{grid-template-columns:1fr}}
+@media(max-width:860px){.setup{grid-template-columns:1fr}.setup-r{order:-1}.setup .hero canvas.scene{min-height:200px}}
 .chero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);background:var(--red);border-radius:18px;overflow:hidden;margin-bottom:22px}
 .chero .txt{padding:clamp(22px,4vw,44px);display:grid;gap:12px;align-content:start}.chero canvas.scene{border-radius:0;height:100%;min-height:300px}
 .fav{display:flex;align-items:center;gap:12px;font-size:20px;padding:8px 0;border-top:1px solid var(--line)}.fav .od{margin-left:auto;font:700 34px 'Barlow Condensed',sans-serif;color:var(--gold)}
@@ -133,6 +133,7 @@ details summary{cursor:pointer;color:var(--mut)}details{display:grid;gap:8px}
 @media(max-width:800px){.rv-main{grid-template-columns:1fr}#rvPos{display:none}}
 .md{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.md>div{background:var(--red);border:2px solid var(--gold);border-radius:16px;padding:24px;max-width:460px;display:grid;gap:16px;font-size:19px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--gold);color:#3a0710;font:600 19px 'Barlow Condensed',sans-serif;padding:12px 20px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}#toast.on{opacity:1}
+.mine{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px}.mine .ot{flex:1}.wallet{background:#000;color:#fff;border:1px solid #fff6;border-radius:10px;padding:8px 12px;font:600 15px 'Barlow Condensed',sans-serif;text-decoration:none;white-space:nowrap}
 .phone-full{min-height:100vh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--deep)}.phone-full .ph-nav{margin-top:auto}.phone-full .ph-body{padding-bottom:28px}.phone-full .ph-body .go{width:100%;min-height:52px;font-size:20px}.ph-bets li button{justify-self:start;min-height:36px;padding:4px 12px;margin-top:4px}
 .phw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}.mut{color:var(--mut)}
 .join{background:var(--red);border-radius:18px;padding:clamp(22px,4vw,44px);display:grid;gap:16px;justify-items:start}
@@ -221,7 +222,7 @@ const ph={step:'name',pid:null,pin:'',err:'',tab:'bet',sel:[],type:'win',stake:1
 const ui={pid:null,sel:[],type:'win',stake:25,pd:0,fi:Math.floor(Math.random()*1000)};
 const player=id=>S.players.find(p=>p.id===id);
 const cur=()=>S.races.findIndex(r=>!r.settled);
-function save(){if(!S)return;if(ONLINE){if(S.mid&&!PHONE)lset('rrn-host-'+S.mid,{tab:S.tab,sound:S.sound,speech:S.speech,snap:S.snap,prevSnap:S.prevSnap,bust:S.bust,bustQ:S.bustQ});return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(!S)return;if(ONLINE){if(S.mid&&!PHONE)lset('rrn-host-'+S.mid,{tab:S.tab,sound:S.sound,speech:S.speech,snap:S.snap,prevSnap:S.prevSnap,bust:S.bust,bustQ:S.bustQ,bustSkip:S.bustSkip});return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const lget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 /* ---------- odds ---------- */
@@ -552,7 +553,7 @@ function runRace(){const i=cur();if(i<0)return;const race=S.races[i];
     ranked.slice().reverse().forEach(p=>{const d=RD[p.id],x=30+(W-60)*Math.min(1,Math.max(0,p.x/L));c.fillStyle=d.c[0];c.strokeStyle=d.c[1];c.lineWidth=2.5;c.beginPath();c.arc(x,28,11,0,6.29);c.fill();c.stroke();
       c.fillStyle='#fff';c.font='700 13px "Barlow Condensed",sans-serif';c.textAlign='center';c.fillText(d.id+1,x,29)});
     const endNow=t>finishT+2.6&&!st.judge;if(endNow||now-st.posAt>250){st.posAt=now;$('#rvPos').innerHTML=ranked.map(p=>`<li>${bib(p.id)}<span>${esc(RD[p.id].name)}</span>${p.fell?'<em>Fell</em>':p.lift?'<em>Santa</em>':''}</li>`).join('')}
-    if(endNow){st.done=true;crowd(0);removeEventListener('resize',size);settle(race);if(ONLINE)rpc('settle_race',{p_race:race.id}).then(hostRefresh).catch(fail);msg('');$('#rvRes').innerHTML=resultHTML(race);$('#rvRes').hidden=false;render();return}
+    if(endNow){st.done=true;crowd(0);removeEventListener('resize',size);settle(race);if(ONLINE)rpc('settle_race',{p_race:race.id}).then(hostRefresh).then(passSync).catch(fail);msg('');$('#rvRes').innerHTML=resultHTML(race);$('#rvRes').hidden=false;render();return}
     st.raf=requestAnimationFrame(frame)}
   st.raf=requestAnimationFrame(frame)}
 function resultHTML(r){const o=r.res.order,pl=places(r),sp=r.sp,k=Math.max(3,pl?pl.k:3);
@@ -576,8 +577,10 @@ function setupHTML(){return `<section class="setup"><div class="hero"><p class="
   <button class="go">Open the meeting</button>
   ${ONLINE?`<small>Signed in as ${esc(ME&&ME.email||'')} · <button type="button" class="lnk" data-act="signOut">Sign out</button></small>`:`<details><summary>Restore a saved meeting from a backup</summary><textarea id="sRestore" rows="3" placeholder="Paste a backup here"></textarea><button type="button" data-act="restore">Restore</button></details>`}</form></section>`}
 function loginHTML(){return `<section class="setup"><div class="hero"><p class="kick">A Christmas race night</p><h1>Twelve reindeer. One Grand National. You're the bookie.</h1><canvas class="scene" data-ids="3,1,0"></canvas></div>
+  <div class="setup-r"><form id="joinF" class="box"><h2>Here to place bets?</h2><p class="mut">Type the join code shown on the TV.</p>
+    <div class="stakes"><input id="jCode" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="e.g. Z7JVP" value="${esc(lget('rrn-last-join')||'')}" style="flex:1;width:auto;text-transform:uppercase;font-size:20px;letter-spacing:.1em"><button class="go">Join</button></div></form>
   <form id="loginF"><h2>Bookie sign in</h2><p class="mut">Use the email and password you added in Supabase.</p><label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
-  <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label><p class="err">${esc(LOGIN_ERR)}</p><button class="go">Sign in</button></form></section>`}
+  <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label><p class="err">${esc(LOGIN_ERR)}</p><button class="go">Sign in</button></form></div></section>`}
 function cardHTML(){const gn=S.races[S.races.length-1],go=oddsMap(gn),top=byFav(gn).slice(0,3),ci=cur();
   const favs=top.map((id,i)=>`<div class="fav"><span class="rank">${i+1}</span>${bib(id)}<span>${esc(RD[id].name)}<br><small>${esc(RD[id].jockey)} · Form ${RD[id].form}</small></span><span class="od">${fs(go[id])}</span></div>`).join('');
   const races=S.races.map((r,i)=>{const od=oddsMap(r),pos=r.settled?Object.fromEntries(r.res.order.map((id,k)=>[id,k+1])):null,pl=places(r);
@@ -625,7 +628,8 @@ function boardHTML(){const N=S.races.length,done=S.races.filter(r=>r.settled).le
   const head=all&&ps.length?`<section class="lbh champ"><canvas id="cf"></canvas><p class="kick">Champion of ${esc(S.title)}</p><h1>${esc(ps[0].name)}</h1><p>Finishes the night with ${money(ps[0].bank)}</p>${stats}<div class="btns"><button class="go" data-act="resetRaces">Run the night again</button></div></section>`
     :`<section class="lbh"><p class="kick">${done?`After race ${done} of ${N}`:'Before the first race'}</p><h1>${done?esc(ps[0].name)+' leads the field':'Everyone starts level'}</h1>${stats}<div class="btns">${all?'':'<button class="go" data-act="tab" data-v="race">On to the next race</button>'}<button data-act="resetRaces">Reset the races</button></div></section>`;
   return `<div class="wrap">${bustHTML()}${head}<ol class="lbl">${rows}</ol></div>`}
-function bustHTML(){const B=bustCfg();S.bustQ=(S.bustQ||[]).filter(id=>player(id));if(!S.bustQ.length||B.mode==='off')return '';const p=player(S.bustQ[0]),more=S.bustQ.length>1?`<small>${S.bustQ.length-1} more to go after this</small>`:'';
+function bustHTML(){const B=bustCfg();S.bustQ=(S.bustQ||[]).filter(id=>player(id)&&player(id).bank<=0);const done=S.races.filter(r=>r.settled).length,ci=cur(),open=ci>=0?S.races[ci].bets:[];S.bustSkip=S.bustSkip||{};
+  if(B.mode!=='off'&&done)S.players.forEach(p=>{if(p.bank<=0&&!S.bustQ.includes(p.id)&&S.bustSkip[p.id]!==done&&!open.some(b=>b.pid===p.id))S.bustQ.push(p.id)});if(!S.bustQ.length||B.mode==='off')return '';const p=player(S.bustQ[0]),more=S.bustQ.length>1?`<small>${S.bustQ.length-1} more to go after this</small>`:'';
   if(B.mode==='spirit')return `<section class="bust"><p class="kick">Bust!</p><h1>${esc(p.name)} is skint</h1><p class="big">Christmas spirit: everyone gets ${money(B.amt)} to keep the party going.</p>${more}<div class="btns"><button class="go" data-act="bustPay">Give everyone ${money(B.amt)}</button><button data-act="bustSkip">Not this time</button></div></section>`;
   const f=B.list[ui.fi%B.list.length];
   return `<section class="bust"><p class="kick">Bust!</p><h1>${esc(p.name)} has run out of money</h1><div class="fcard"><p class="kick">Your forfeit</p><p>${esc(f)}</p></div><p class="big">Do it and the Bank of Santa pays you ${money(B.amt)}.</p>${more}
@@ -642,6 +646,7 @@ function playersHTML(){const rows=S.players.map(p=>`<li><input value="${esc(p.na
     <label>Amount (£)<input type="number" min="10" step="10" data-bust="amt" value="${bustCfg().amt}"></label>
     <label>Forfeits, one per line<textarea data-bust="list" rows="7">${esc(bustCfg().list.join('\n'))}</textarea></label>
     <h3>Syndicates</h3><div class="own">${own}</div>
+    ${ONLINE&&CFG.passkit?`<h3>Owners' passes</h3><small>Each owner gets an Apple or Google Wallet pass for their reindeer, updated after every race. Phones show an "Add to Wallet" button once it's issued.</small><div class="btns"><button class="go" data-act="issuePasses">Issue / update passes</button></div>${PASSMSG?`<small>${esc(PASSMSG)}</small>`:''}`:''}
     ${ONLINE?`<h3>Meeting</h3><small>Everything is saved in Supabase as you go. Join code: <b>${esc(S.code)}</b></small><div class="btns">`:`<h3>Backup</h3><small>The meeting saves itself in this browser. Copy a backup before the night starts, just in case.</small>
     <div class="btns"><button data-act="copy">Copy backup</button></div><textarea id="restoreT" rows="3" placeholder="Paste a backup here to restore it"></textarea><div class="btns"><button data-act="restore">Restore backup</button>`}<button class="go" data-act="resetRaces">Reset the races</button><button data-act="reset">${ONLINE?'Switch meeting':'Start a new meeting'}</button>${ONLINE?'<button data-act="signOut">Sign out</button>':''}</div><small>Reset the races keeps everyone's names, PINs and syndicates, puts all players back to their starting money and draws a fresh set of races. Start a new meeting wipes everything, players included.</small><div class="btns"></div></div></div>`}
 
@@ -667,7 +672,9 @@ function phoneScreen(){const p=ph.pid&&player(ph.pid);
   if(ph.tab==='mine'){const rows=[];S.races.forEach((rr,i)=>rr.bets.filter(b=>b.pid===p.id).forEach(b=>rows.push({i,rr,b})));
     body=`<h2>My bets</h2>${rows.length?`<ul class="ph-bets">${rows.reverse().map(({i,rr,b})=>`<li><small>Race ${i+1} · ${esc(rr.name)}</small><span>${esc(desc(b))}</span><b class="${rr.settled?(b.ret>0?'up':'dn'):''}">${rr.settled?(b.ret>0?'Won '+money(b.ret):'Lost'):'Running'}</b>${!rr.res&&rr.open?`<button data-act="phUndo" data-v="${b.id}">Cancel bet</button>`:''}</li>`).join('')}</ul>`:'<p class="mut">No bets yet.</p>'}`}
   if(ph.tab==='table'){const ps=S.players.slice().sort((a,b)=>b.bank-a.bank);body=`<h2>The table</h2><ol class="ph-table">${ps.map((x,k)=>`<li class="${x.id===p.id?'me':''}"><span>${k+1}</span><span>${esc(x.name)}</span><b>${money(x.bank)}</b></li>`).join('')}</ol>`}
-  return `<div class="ph-top"><b>${esc(p.name)}</b><span class="bal">${money(p.bank)}</span></div><div class="ph-body">${body}</div>
+  const myNo=S.ownersOn?(S.owners||[]).findIndex(o=>o.includes(p.id)):-1;
+  const ownBox=myNo>=0?`<div class="mine">${bib(myNo)}<span class="ot">You own <b>${esc(RD[myNo].name)}</b></span>${ph.passUrl?`<a class="wallet" href="${esc(ph.passUrl)}" target="_blank" rel="noopener">Add to Wallet</a>`:''}</div>`:'';
+  return `<div class="ph-top"><b>${esc(p.name)}</b><span class="bal">${money(p.bank)}</span></div><div class="ph-body">${ownBox}${body}</div>
     <nav class="ph-nav">${[['bet','Bet'],['mine','My bets'],['table','Table']].map(([k,l])=>`<button class="${ph.tab===k?'on':''}" data-act="phTab" data-v="${k}">${l}</button>`).join('')}<button data-act="phOut">Log out</button></nav>`}
 function phonesHTML(){const url=ONLINE?joinUrl():(S.siteUrl||''),joined=S.players.filter(p=>p.pin);
   return `<div class="wrap phw"><section class="join"><p class="kick">Show this on the TV</p><h1>Scan to place your bets</h1>
@@ -717,11 +724,11 @@ const ACT={
   rm:v=>{const r=S.races[cur()],k=r.bets.findIndex(b=>b.id===v);if(k<0||r.res)return;const b=r.bets[k],p=player(b.pid);if(p)p.bank+=b.stake;r.bets.splice(k,1);save();render()},
   skip:()=>RA&&RA.skip(),closeRace:()=>closeRace(),toBoard:()=>{closeRace();S.tab='board';save();render();scrollTo(0,0);if((S.bustQ||[]).length&&bustCfg().mode!=='off')wahWah()},
   bustNext:()=>{ui.fi++;render()},
-  bustSkip:()=>{S.bustQ.shift();ui.fi=Math.floor(Math.random()*1000);save();render()},
+  bustSkip:()=>{S.bustSkip=S.bustSkip||{};S.bustSkip[S.bustQ[0]]=S.races.filter(r=>r.settled).length;S.bustQ.shift();ui.fi=Math.floor(Math.random()*1000);save();render()},
   bustPay:async()=>{if(BUSY)return;const B=bustCfg(),pid=S.bustQ[0],p=player(pid);if(!p)return ACT.bustSkip();BUSY=true;
     try{if(ONLINE){if(B.mode==='spirit'){for(const x of S.players)await rpc('adjust_bank',{p_player:x.id,p_amount:B.amt,p_reason:x.id===pid?'bailout':'adjust'})}else await rpc('adjust_bank',{p_player:pid,p_amount:B.amt,p_reason:'bailout'});await hostRefresh()}
       else{if(B.mode==='spirit')S.players.forEach(x=>x.bank+=B.amt);else p.bank+=B.amt;p.bail=(p.bail||0)+1}
-      S.bustQ.shift();ui.fi=Math.floor(Math.random()*1000);save();render();taDa(0);toast(B.mode==='spirit'?`Christmas spirit! Everyone gets ${money(B.amt)}`:`${p.name} is back in the game with ${money(B.amt)}`)}
+      S.bustQ.shift();ui.fi=Math.floor(Math.random()*1000);save();render();taDa(0);passSync();toast(B.mode==='spirit'?`Christmas spirit! Everyone gets ${money(B.amt)}`:`${p.name} is back in the game with ${money(B.amt)}`)}
     catch(e){fail(e)}finally{BUSY=false}},
   adj:v=>{const[id,a]=v.split(':'),p=player(id);if(p){p.bank=Math.max(0,p.bank+(+a));save();render()}},
   bail:v=>{const p=player(v);if(p){p.bank+=250;p.bail=(p.bail||0)+1;save();render();toast(`${p.name} has been bailed out by the Bank of Santa`)}},
@@ -733,7 +740,10 @@ const ACT={
   fs:()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>toast('Full screen is not available here'))}catch(e){toast('Full screen is not available here')}}
 };
 /* ---------- online: Supabase ---------- */
-let sb=null,ME=null,MEETS=null,MEET=null,CH=null,LOGIN_ERR='',PHERR='',BUSY=false,PENDING=false,RT=null;
+let sb=null,ME=null,MEETS=null,MEET=null,CH=null,LOGIN_ERR='',PHERR='',BUSY=false,PENDING=false,RT=null,PASSMSG='';
+async function passCall(action){if(!(ONLINE&&CFG.passkit&&S&&S.mid))return null;const{data,error}=await sb.functions.invoke('owner-pass',{body:{action,meeting_id:S.mid}});
+  if(error){let m=error.message;try{const c=await error.context.json();m=c.error||m}catch(x){}throw new Error(m)}return data}
+const passSync=()=>{if(ONLINE&&CFG.passkit)passCall('sync').catch(e=>console.warn('pass sync',e))};
 function loadSB(){return new Promise((ok,no)=>{if(window.supabase)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Could not load Supabase. Check the internet connection.'));document.head.appendChild(sc)})}
 async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args);if(error)throw new Error(error.message);return data}
 async function q(p){const{data,error}=await p;if(error)throw new Error(error.message);return data}
@@ -762,7 +772,7 @@ async function loadMeeting(mid){
     q(sb.from('bets').select('*').eq('meeting_id',mid).order('created_at')),q(sb.from('ledger').select('*').eq('meeting_id',mid).eq('reason','owner_bonus'))]);
   const prefs=lget('rrn-host-'+mid)||{},owners=Array.from({length:12},()=>[]);sy.forEach(x=>owners[x.reindeer_no].push(x.player_id));
   S={v:1,mid,code:m.join_code,title:m.title,startBank:m.start_bank,ownersOn:m.owners_on,bookie:m.bookie,owners,sound:prefs.sound!==false,speech:!!prefs.speech,tab:prefs.tab||'card',
-    players:pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined})),races:[],bust:prefs.bust,bustQ:prefs.bustQ||[]};
+    players:pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined})),races:[],bust:prefs.bust,bustQ:prefs.bustQ||[],bustSkip:prefs.bustSkip||{}};
   const sm={};sec.forEach(x=>sm[x.race_id]=x);
   S.races=rs.map(r=>raceFromRow(r,sm[r.id],bt.filter(b=>b.race_id===r.id),lg.filter(l=>l.race_id===r.id)));
   const bank=Object.fromEntries(S.players.map(p=>[p.id,p.bank]));S.snap=prefs.snap||bank;S.prevSnap=prefs.prevSnap||bank;
@@ -798,13 +808,14 @@ const OACT={
   rmp:v=>{const p=player(v);if(!p)return;ask(`Remove ${p.name}? Their bets and history are deleted too.`,async()=>{try{await q(sb.from('players').delete().eq('id',v));S.owners.forEach(o=>{const k=o.indexOf(v);if(k>=0)o.splice(k,1)});await hostRefresh()}catch(e){fail(e)}})},
   resetRaces:()=>ask(`Reset the races? Every player goes back to ${money(S.startBank)}, all bets and results are cleared, and you get a fresh set of races. Players, PINs and syndicates are kept.`,async()=>{try{await rpc('reset_meeting',{p_meeting:S.mid});resetRaces();await DB.races();await hostRefresh()}catch(e){fail(e)}}),
   reset:()=>ask('Switch to another meeting? Nothing is deleted, you can come back to this one.',async()=>{if(CH)sb.removeChannel(CH);S=null;lset('rrn-meeting',null);await listMeetings().catch(fail);render()}),
+  issuePasses:async()=>{PASSMSG='Talking to PassKit…';render();try{const d=await passCall('issue');PASSMSG=d.error?d.error:`${d.updated} of ${d.owners} owners' passes are ready${d.issued?` (${d.issued} new)`:''}.`+(d.errors&&d.errors.length?' Problems: '+d.errors.join('; '):'')}catch(e){PASSMSG='Could not reach PassKit: '+e.message}render()},
   openMeet:async v=>{try{await loadMeeting(v)}catch(e){fail(e)}},
   signOut:async()=>{try{await sb.auth.signOut()}catch(e){}if(CH)sb.removeChannel(CH);S=null;ME=null;MEETS=null;lset('rrn-meeting',null);render()}};
 /* phone */
 async function phoneBoot(){render();try{await loadSB();sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey);
   let{data:{session}}=await sb.auth.getSession();
   if(!session){const{data,error}=await sb.auth.signInAnonymously();if(error)throw new Error(error.message);session=data.session}ME=session.user;
-  MEET=await q(sb.from('meetings').select('id,title,start_bank,owners_on,join_code').eq('join_code',JOIN).maybeSingle());
+  MEET=await q(sb.from('meetings').select('id,title,start_bank,owners_on,join_code').eq('join_code',JOIN).maybeSingle());if(MEET)lset('rrn-last-join',MEET.join_code);
   if(!MEET){PHERR=`There's no race night with the code ${JOIN}. Check the QR code on the TV.`;render();return}
   await phoneRefresh();
   const mine=lget('rrn-phone-'+MEET.id),me=S.players.find(p=>p.id===mine&&p.uid===ME.id);if(me){ph.pid=me.id;ph.step='home'}
@@ -812,7 +823,8 @@ async function phoneBoot(){render();try{await loadSB();sb=supabase.createClient(
   CH=sb.channel('phone-'+MEET.id).on('postgres_changes',{event:'*',schema:'public',table:'races',filter:f},()=>soon(phoneRefresh))
     .on('postgres_changes',{event:'*',schema:'public',table:'players',filter:f},()=>soon(phoneRefresh))
     .on('postgres_changes',{event:'*',schema:'public',table:'bets',filter:f},()=>soon(phoneRefresh))
-    .on('postgres_changes',{event:'DELETE',schema:'public',table:'bets'},()=>soon(phoneRefresh)).subscribe();
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'bets'},()=>soon(phoneRefresh))
+    .on('postgres_changes',{event:'*',schema:'public',table:'passes'},()=>soon(phoneRefresh)).subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)soon(phoneRefresh)});render()}
   catch(e){PHERR=e.message;render()}}
 async function phoneRefresh(){const mid=MEET.id;
@@ -821,6 +833,7 @@ async function phoneRefresh(){const mid=MEET.id;
   const was=S&&S.races?Object.fromEntries(S.races.map(r=>[r.id,r.settled])):{},owners=Array.from({length:12},()=>[]);sy.forEach(x=>owners[x.reindeer_no].push(x.player_id));
   S={v:1,mid,code:MEET.join_code,title:MEET.title,startBank:MEET.start_bank,ownersOn:MEET.owners_on,owners,players:pl.map(p=>({id:p.id,name:p.name,bank:p.bank,bail:p.bailouts,pin:p.joined,uid:p.auth_user_id})),races:[]};
   S.races=rs.map(r=>raceFromRow(r,null,bt.filter(b=>b.race_id===r.id),[]));
+  if(CFG.passkit&&ph.pid){try{const pr=await q(sb.from('passes').select('url').eq('player_id',ph.pid).maybeSingle());ph.passUrl=pr&&/^https:\/\//.test(pr.url)?pr.url:''}catch(e){ph.passUrl=''}}
   S.races.forEach((r,i)=>{if(r.settled&&was[r.id]===false&&ph.pid&&r.res){const mine=r.bets.filter(b=>b.pid===ph.pid),won=mine.reduce((a,b)=>a+(b.ret||0),0);
     ph.msg=`${RD[r.res.order[0]].name} won race ${i+1}! `+(mine.length?(won?`You collected ${money(won)}.`:'No luck this time.'):'')}});
   calmRender()}
@@ -837,6 +850,7 @@ const PACT={
 if(ONLINE)Object.assign(ACT,PHONE?PACT:OACT);
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb&&S){ACT.tab(tb.dataset.tab);return}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.v,b)}});
 document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='joinF'){const c=$('#jCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4)return toast('Type the code from the TV');location.href=location.pathname+'?join='+c;return}
   if(e.target.id==='loginF'){LOGIN_ERR='';sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value}).then(async({data,error})=>{if(error){LOGIN_ERR=error.message;render();return}ME=data.user;const mid=lget('rrn-meeting');if(mid){try{await loadMeeting(mid);return}catch(x){}}await listMeetings().catch(fail);render()});return}
   if(e.target.id==='setupF'){const names=$('#sNames').value.split('\n').map(s=>s.trim()).filter(Boolean);if(names.length<2)return toast('Add at least two players');
     newMeeting({title:$('#sTitle').value.trim()||'Reindeer Race Night',names,bank:Math.max(100,Math.round(+$('#sBank').value||1000)),n:+$('#sN').value,owners:$('#sOwn').checked});
