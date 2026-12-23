@@ -7,6 +7,7 @@
 //   PASSKIT_TIER_ID     Tier id inside that program (e.g. "owner"), used when there's one tier for everyone
 //   PASSKIT_TIER_PREFIX optional: one tier per reindeer, ids <prefix>1 … <prefix>12 (e.g. "r" -> r1 … r12)
 //   PASSKIT_REGION      optional: "pub1" (EU, default) or "pub2" (US)
+//   PASSKIT_EMAIL_DOMAIN optional: domain for the placeholder emails PassKit insists on (default example.com, which can never receive mail)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
 // The game calls it with { action: "issue" | "sync", meeting_id }.
@@ -90,6 +91,7 @@ async function handler(req) {
     const { action, meeting_id } = await req.json();
     const TOKEN = Deno.env.get('PASSKIT_TOKEN'), PROGRAM = Deno.env.get('PASSKIT_PROGRAM_ID'), TIER = Deno.env.get('PASSKIT_TIER_ID'), PREFIX = Deno.env.get('PASSKIT_TIER_PREFIX');
     const REGION = Deno.env.get('PASSKIT_REGION') || 'pub1';
+    const EMAIL_DOMAIN = Deno.env.get('PASSKIT_EMAIL_DOMAIN') || 'example.com';
     if (!TOKEN || !PROGRAM || !(TIER || PREFIX)) return reply({ error: 'PassKit secrets are not set in Supabase yet' }, 500);
 
     const db = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
@@ -113,7 +115,7 @@ async function handler(req) {
       const p = row.player;
       let id = (passes || []).find((x) => x.player_id === p.id)?.passkit_id;
       if (!id && action !== 'issue') continue;
-      const member = { programId: PROGRAM, tierId: PREFIX ? `${PREFIX}${row.no + 1}` : TIER, externalId: p.id, person: { displayName: p.name }, points: row.points, metaData: row.metaData };
+      const member = { programId: PROGRAM, tierId: PREFIX ? `${PREFIX}${row.no + 1}` : TIER, externalId: p.id, person: { displayName: p.name, emailAddress: `player-${p.id.slice(0, 8)}@${EMAIL_DOMAIN}` }, points: row.points, metaData: row.metaData };
       try {
         if (!id) {
           const found = await passkit(REGION, TOKEN, 'GET', `/members/member/externalId/${PROGRAM}/${p.id}`);
