@@ -73,6 +73,17 @@ export function buildPassData(meeting, players, syndicates, races, ledger) {
   }).filter(Boolean);
 }
 
+// PassKit's program asks for some personal details; the game only knows a name, so fill them from that.
+function personFor(p, domain) {
+  const parts = p.name.trim().split(/\s+/);
+  return {
+    displayName: p.name,
+    forename: parts[0],
+    surname: parts.slice(1).join(' ') || parts[0],
+    emailAddress: `player-${p.id.slice(0, 8)}@${domain}`,
+  };
+}
+
 async function passkit(region, token, method, path, body) {
   const r = await fetch(`https://api.${region}.passkit.io${path}`, {
     method,
@@ -115,7 +126,7 @@ async function handler(req) {
       const p = row.player;
       let id = (passes || []).find((x) => x.player_id === p.id)?.passkit_id;
       if (!id && action !== 'issue') continue;
-      const member = { programId: PROGRAM, tierId: PREFIX ? `${PREFIX}${row.no + 1}` : TIER, externalId: p.id, person: { displayName: p.name, emailAddress: `player-${p.id.slice(0, 8)}@${EMAIL_DOMAIN}` }, points: row.points, metaData: row.metaData };
+      const member = { programId: PROGRAM, tierId: PREFIX ? `${PREFIX}${row.no + 1}` : TIER, externalId: p.id, person: personFor(p, EMAIL_DOMAIN), points: row.points, metaData: row.metaData };
       try {
         if (!id) {
           const found = await passkit(REGION, TOKEN, 'GET', `/members/member/externalId/${PROGRAM}/${p.id}`);
