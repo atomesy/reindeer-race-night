@@ -131,7 +131,7 @@ details summary{cursor:pointer;color:var(--mut)}details{display:grid;gap:8px}
 .wins{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:6px}.wins li{background:rgba(0,0,0,.22);border-radius:8px;padding:8px 12px}.wins b{color:var(--gold);font:700 22px 'Barlow Condensed',sans-serif;margin-right:8px}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 @media(max-width:800px){.rv-main{grid-template-columns:1fr}#rvPos{display:none}}
-.md{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.md>div{background:var(--red);border:2px solid var(--gold);border-radius:16px;padding:24px;max-width:460px;display:grid;gap:16px;font-size:19px}
+.md{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.md p{white-space:pre-line;margin:0}.md>div{background:var(--red);border:2px solid var(--gold);border-radius:16px;padding:24px;max-width:460px;display:grid;gap:16px;font-size:19px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--gold);color:#3a0710;font:600 19px 'Barlow Condensed',sans-serif;padding:12px 20px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}#toast.on{opacity:1}
 .mine{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px}.mine .ot{flex:1}.wallet{background:#000;color:#fff;border:1px solid #fff6;border-radius:10px;padding:8px 12px;font:600 15px 'Barlow Condensed',sans-serif;text-decoration:none;white-space:nowrap}
 .phone-full{min-height:100vh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--deep)}.phone-full .ph-nav{margin-top:auto}.phone-full .ph-body{padding-bottom:28px}.phone-full .ph-body .go{width:100%;min-height:52px;font-size:20px}.ph-bets li button{justify-self:start;min-height:36px;padding:4px 12px;margin-top:4px}
@@ -614,7 +614,7 @@ function raceHTML(){const i=cur();
   const news=r.news.slice(0,r.newsShown).map(nw=>`<li class="${nw.m>0?'up':'dn'}">${esc(nw.t).replace('{n}','<b>'+esc(RD[nw.id].name)+'</b>')}<span>${nw.m>0?'Odds shorten':'Odds drift'}</span></li>`).join('');
   const chips=S.players.map(p=>`<button class="chip ${ui.pid===p.id?'on':''}" data-act="pp" data-v="${p.id}" ${locked?'disabled':''}><b>${esc(p.name)}</b><span>${money(p.bank)}</span>${r.bets.some(b=>b.pid===p.id)?'<i class="dot"></i>':''}</button>`).join('');
   const total=r.bets.reduce((a,b)=>a+b.stake,0);
-  const slip=r.bets.slice().reverse().map(b=>`<li><b>${esc(player(b.pid)?.name||'?')}</b>${locked?'':`<button data-act="rm" data-v="${b.id}" aria-label="Remove bet">Undo</button>`}<span>${esc(desc(b))}${b.src==='phone'?' <span class="pk">PHONE</span>':''}</span></li>`).join('');
+  const slip=r.bets.slice().reverse().map(b=>`<li><b>${esc(player(b.pid)?.name||'?')}</b><span>${esc(desc(b))}${b.src==='phone'?' <span class="pk">PHONE</span>':''}</span></li>`).join('');
   return `<section class="rh"><div><p class="kick">Race ${i+1} of ${S.races.length}${r.gn?' · The big one':''}</p><h1>${esc(r.name)}</h1><p>${dist(r.f)} · ${r.runners.length} runners · ${pl?`Each-way: ${pl.k} places at 1/${Math.round(1/pl.f)} odds`:'Win only'}${r.gn?' · Owners\' bonuses doubled':''}</p></div>
     <div class="steps"><button data-act="wx" ${r.wxShown||locked?'disabled':''}>Reveal the weather</button><button data-act="news" ${r.newsShown>=r.news.length||locked?'disabled':''}>Paddock news (${r.newsShown}/${r.news.length})</button><button data-act="phOpen" ${locked?'disabled':''}>${r.open&&!locked?'Close phone betting':'Open phone betting'}</button><button class="go" data-act="start">${locked?'Run the race':'Start the race'}</button></div></section>
   <div class="wrap rgrid"><div><h3>The betting ring${r.wxShown||r.newsShown?'':' · Morning prices'}${r.open&&!locked?' <span class="pk">PHONE BETTING OPEN</span>':''}</h3>${rows}</div>
@@ -673,7 +673,7 @@ function phoneScreen(){const p=ph.pid&&player(ph.pid);
       <div class="stakes">${[10,25,50,100].map(v=>`<button class="stk ${+ph.stake===v?'on':''}" data-act="phStk" data-v="${v}">£${v}</button>`).join('')}<button class="stk" data-act="phStk" data-v="all">All in</button><input id="phStake" type="number" min="1" value="${esc(ph.stake)}" aria-label="Stake in pounds"></div>
       <p id="phSum" class="mut"></p><button class="go" data-act="phPlace">Place bet</button>`:'<p class="mut">The bookie opens betting before each race. Keep an eye on the TV.</p>'}`}}
   if(ph.tab==='mine'){const rows=[];S.races.forEach((rr,i)=>rr.bets.filter(b=>b.pid===p.id).forEach(b=>rows.push({i,rr,b})));
-    body=`<h2>My bets</h2>${rows.length?`<ul class="ph-bets">${rows.reverse().map(({i,rr,b})=>`<li><small>Race ${i+1} · ${esc(rr.name)}</small><span>${esc(desc(b))}</span><b class="${rr.settled?(b.ret>0?'up':'dn'):''}">${rr.settled?(b.ret>0?'Won '+money(b.ret):'Lost'):'Running'}</b>${!rr.res&&rr.open?`<button data-act="phUndo" data-v="${b.id}">Cancel bet</button>`:''}</li>`).join('')}</ul>`:'<p class="mut">No bets yet.</p>'}`}
+    body=`<h2>My bets</h2>${rows.length?`<ul class="ph-bets">${rows.reverse().map(({i,rr,b})=>`<li><small>Race ${i+1} · ${esc(rr.name)}</small><span>${esc(desc(b))}</span><b class="${rr.settled?(b.ret>0?'up':'dn'):''}">${rr.settled?(b.ret>0?'Won '+money(b.ret):'Lost'):'Running'}</b></li>`).join('')}</ul>`:'<p class="mut">No bets yet.</p>'}`}
   if(ph.tab==='runners'){const od=r?oddsMap(r):null,mine=S.ownersOn?(S.owners||[]).findIndex(o=>o.includes(p.id)):-1;
     body=`<h2>The runners</h2><p class="mut">Tap a reindeer for the form guide.${r&&!r.res?` Odds are for ${esc(r.name)}.`:''}</p><div class="ph-run">${RD.map(d=>{const i=d.id;const stars=Math.max(1,Math.min(5,Math.round((d.rating-56)/7))),own=S.ownersOn?((S.owners||[])[i]||[]).map(pid=>player(pid)?.name).filter(Boolean):[];
       return `<details ${ph.open===i?'open':''} data-run="${i}"><summary>${bib(i)}<span><b>${esc(d.name)}</b>${i===mine?'<em>Yours</em>':''}<small>${'★'.repeat(stars)}${'☆'.repeat(5-stars)} · ${TRIP[d.trip]}</small></span>${od&&!r.res&&od[i]!==undefined?`<b class="od">${fs(od[i])}</b>`:od&&!r.res?'<small class="nr">Not running</small>':''}</summary>
@@ -703,7 +703,7 @@ function render(){stopScenes();const app=$('#app');
   document.querySelectorAll('canvas.scene').forEach(cv=>stops.push(scene(cv,cv.dataset.ids.split(',').map(Number),cv.dataset.mode)));
   const cf=$('#cf');if(cf)stops.push(confetti(cf))}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
-function ask(m,yes){$('#mdT').textContent=m;$('#md').hidden=false;$('#mdY').onclick=()=>{$('#md').hidden=true;yes()};$('#mdN').onclick=()=>{$('#md').hidden=true}}
+function ask(m,yes,y='Yes',n='Cancel'){$('#mdT').textContent=m;$('#mdY').textContent=y;$('#mdN').textContent=n;$('#md').hidden=false;$('#mdY').onclick=()=>{$('#md').hidden=true;yes()};$('#mdN').onclick=()=>{$('#md').hidden=true}}
 function restoreFrom(txt){try{const x=JSON.parse(txt);if(!x||x.v!==1||!Array.isArray(x.races))throw 0;S=x;save();render();toast('Meeting restored')}catch(e){toast("That doesn't look like a valid backup")}}
 const ACT={
   tab:v=>{S.tab=v;save();render();scrollTo(0,0);if(v==='parade')taDa(1.3)},
@@ -723,7 +723,6 @@ const ACT={
     if(ph.pin.length===4){if(!p.pin){p.pin=ph.pin;save();ph.step='home';ph.tab='bet'}else if(p.pin===ph.pin){ph.step='home';ph.tab='bet'}else{ph.err='Wrong PIN, try again';ph.pin=''}}render()},
   phOut:()=>{Object.assign(ph,{step:'name',pid:null,pin:'',sel:[],err:''});render()},
   phTab:v=>{ph.tab=v;render()},
-  phUndo:v=>{ACT.rm(v);ph.msg='Bet cancelled, money back';render()},
   phPick:v=>{ph.msg='';const id=+v;if(ph.type==='fc'){const k=ph.sel.indexOf(id);if(k>=0)ph.sel.splice(k,1);else{if(ph.sel.length>=2)ph.sel=[];ph.sel.push(id)}}else ph.sel=ph.sel[0]===id?[]:[id];render()},
   phType:v=>{ph.type=v;if(v!=='fc')ph.sel=ph.sel.slice(0,1);render()},
   phStk:v=>{const p=player(ph.pid);ph.stake=v==='all'?(p?p.bank:0):+v;render()},
@@ -808,7 +807,6 @@ const OACT={
   start:async()=>{if(BUSY)return;BUSY=true;const r=S.races[cur()];try{r.open=false;if(!r.res&&!r.wxShown){r.prev=oddsMap(r);r.wxShown=true}if(!r.res)genResult(r);await DB.push(r);await hostRefresh();runRace()}catch(e){fail(e)}finally{BUSY=false}},
   place:async()=>{if(BUSY)return;const r=S.races[cur()],p=player(ui.pid);if(!p)return toast('Pick a punter first');if(!ui.sel.length||(ui.type==='fc'&&ui.sel.length<2))return toast(ui.type==='fc'?'Pick 1st and 2nd for a forecast':'Pick a reindeer');
     BUSY=true;try{const b=await rpc('place_bet',{p_race:r.id,p_player:p.id,p_type:ui.type,p_sel:ui.type==='fc'?ui.sel.slice(0,2):ui.sel.slice(0,1),p_stake:Math.round(+ui.stake||0)});toast(`${p.name}: ${desc(betFromRow(b))}`);ui.pid=null;ui.sel=[];await hostRefresh()}catch(e){fail(e)}finally{BUSY=false}},
-  rm:async v=>{try{await rpc('undo_bet',{p_bet:v});await hostRefresh()}catch(e){fail(e)}},
   adj:async v=>{const[id,a]=v.split(':');try{await rpc('adjust_bank',{p_player:id,p_amount:+a,p_reason:'adjust'});await hostRefresh()}catch(e){fail(e)}},
   bail:async v=>{const p=player(v);try{await rpc('adjust_bank',{p_player:v,p_amount:250,p_reason:'bailout'});await hostRefresh();toast(`${p?p.name:'They'} have been bailed out by the Bank of Santa`)}catch(e){fail(e)}},
   rpin:async v=>{const p=player(v);try{await rpc('reset_pin',{p_player:v});await hostRefresh();toast(`${p?p.name:'They'} can choose a new PIN`)}catch(e){fail(e)}},
@@ -855,9 +853,12 @@ const PACT={
   phOut:()=>{lset('rrn-phone-'+MEET.id,null);Object.assign(ph,{step:'name',pid:null,pin:'',sel:[],err:'',msg:''});render()},
   phPlace:async()=>{const r=S.races[cur()];if(!r||!r.open||r.res){ph.msg='Betting is closed right now';render();return}if(ph.busy)return;ph.busy=true;
     try{const b=await rpc('place_bet',{p_race:r.id,p_player:ph.pid,p_type:ph.type,p_sel:ph.type==='fc'?ph.sel.slice(0,2):ph.sel.slice(0,1),p_stake:Math.round(+ph.stake||0)});ph.msg='Bet placed! '+desc(betFromRow(b));ph.sel=[];await phoneRefresh()}
-    catch(e){ph.msg=e.message}ph.busy=false;render()},
-  phUndo:async v=>{try{await rpc('undo_bet',{p_bet:v});ph.msg='Bet cancelled, money back';await phoneRefresh()}catch(e){ph.msg=e.message;render()}}};
+    catch(e){ph.msg=e.message}ph.busy=false;render()}};
 if(ONLINE)Object.assign(ACT,PHONE?PACT:OACT);
+// Every bet gets a confirm step. Once placed, bets are final.
+{const place=ACT.place,phPlace=ACT.phPlace,stakeOk=c=>{const p=player(c.pid),st=Math.round(+c.stake||0);return !p?'Pick a punter first':!c.sel.length||(c.type==='fc'&&c.sel.length<2)?(c.type==='fc'?'Pick 1st and 2nd for a forecast':'Pick a reindeer'):st<1?'Enter a stake':st>p.bank?`${p.name} only has ${money(p.bank)}`:''};
+  ACT.place=()=>{const r=S.races[cur()];if(!r||r.res)return toast('Betting is closed for this race');const e=stakeOk(ui);if(e)return toast(e);ask(`${player(ui.pid).name}\n${summary(ui)}\n\nOnce it's in, it can't be cancelled.`,place,'Confirm bet','Back')};
+  ACT.phPlace=()=>{const r=S.races[cur()];if(!r||!r.open||r.res){ph.msg='Betting is closed right now';render();return}const e=stakeOk(ph);if(e){ph.msg=e;render();return}ask(`${summary(ph)}\n\nOnce it's in, it can't be cancelled.`,phPlace,'Confirm bet','Back')}}
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb&&S){ACT.tab(tb.dataset.tab);return}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.v,b)}});
 document.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='joinF'){const c=$('#jCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4)return toast('Type the code from the TV');location.href=location.pathname+'?join='+c;return}
